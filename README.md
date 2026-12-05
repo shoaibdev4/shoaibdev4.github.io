@@ -1,48 +1,60 @@
-# Shoaib Ahmad — 3D Tailwind portfolio
+# Shoaib Ahmad — portfolio
 
-A responsive, accessible, multipage CV website with compiled Tailwind CSS, CSS 3D artwork, project filtering, individual project pages, and reduced-motion support. Content is grounded in Shoaib Ahmad’s professional and original CVs. No employer dates or performance claims have been invented. The scene and project thumbnails are original abstract CSS artwork, not client screenshots.
+Personal portfolio of Shoaib Ahmad, a frontend, WordPress, and Oracle APEX developer in Lahore, Pakistan.
 
-## Run
+- Website: https://shoaibdev4.github.io/
+- Source: https://github.com/shoaibdev4/shoaibdev4.github.io
+
+## Build and preview
 
 ```sh
 npm ci
-npm run build
-npm run preview
+npm run build      # python3 src/complete_site.py, then the Tailwind CLI compiles src/input.css
+npm run preview    # serves dist/ at http://localhost:4173
 ```
 
-Open http://localhost:4173. The compiled static website is in `dist/` and can also be opened from `dist/index.html`.
+On Windows, if `python3` opens the Microsoft Store, run `python src/complete_site.py` followed by
+`npx tailwindcss -i ./src/input.css -o ./dist/assets/styles.css --minify`.
 
-## GitHub publication
+## Where things live
 
-Connected GitHub account: shoaibdev4. Intended public repository: `shoaibdev4.github.io`. Before creating it, verify the signed-in account and whether this repository already exists; do not overwrite an existing website.
+| Path | What it is |
+| --- | --- |
+| `src/content.py` | All page content: profile, 15 projects, 10 skill pages, process, experience. Edit text here. |
+| `src/complete_site.py` | Page templates and the build. Deletes and regenerates `dist/` on every run. |
+| `src/input.css` | The design system: tokens (colour, type, spacing), components, and responsive rules. |
+| `src/static/` | Logo, favicon, icon sprite, `site.js`, and optimized images. Copied to `dist/assets/`. |
+| `dist/` | Generated output. Do not edit by hand; changes are overwritten by the next build. |
 
-Push this directory to the public repository on `main`. In Settings → Pages, select GitHub Actions. The included workflow builds and deploys `dist/`. Intended URL (not yet deployed): https://shoaibdev4.github.io/
+The build is deterministic: running it twice produces identical files. Bump `V` in `src/complete_site.py`
+to cache-bust CSS, JS, icons, and favicon after changing them.
 
-If using a different repository or domain, update canonical and Open Graph URLs in every HTML page, plus sitemap.xml and robots.txt before publication.
+GitHub Actions (`.github/workflows/publish.yml`) runs the build on every push to `main` and deploys `dist/`
+to GitHub Pages.
 
-## Search visibility
+## Pages
 
-Includes page-specific titles and descriptions, semantic HTML, canonical URLs, Person structured data, sitemap and robots.txt. After deployment verify ownership in Google Search Console and submit sitemap.xml. Google controls crawling, indexing and ranking; first place cannot be guaranteed.
+Home, About, Skills, Experience, Projects, Contact, 15 project pages (`project-1.html` … `project-15.html`),
+10 skill pages (`skill-*.html`), and a 404 page.
 
-## Content
+## Content rules
 
-6 main pages, 11 project detail pages, and a 404 page. Source styling: src/input.css. Content: dist/*.html. Interactions: dist/assets/app.js. Contact details are taken from the CV; date of birth is omitted.
+- Claims come from the CV, public GitHub repositories, and the live client websites.
+- Skill pages separate **demonstrated work** from **capabilities offered**. Power BI and Laravel are marked
+  "Listed on CV" because no public project shows them yet.
+- Employer names and dates are not in the source CV, so they are not shown.
+- Screenshots of Zahida Medical Complex, AD-WISE, and the hall booking site were captured from the live
+  websites on 5 December 2026 and are captioned as such. The Oracle APEX screenshots come from the
+  project's GitHub repository. Projects without public screenshots use small CSS illustrations labelled
+  "Illustration · not a screenshot".
+- The Oracle APEX department/employee example uses Oracle's classic EMP/DEPT demo data and is labelled as
+  illustrative.
 
-## Publication
+## Contact form
 
-Public source: https://github.com/shoaibdev4/shoaibdev4.github.io
-Website: https://shoaibdev4.github.io/
+The contact form opens the visitor's email app with a pre-filled draft. Nothing is sent from the site, and no
+form data is added to the page address. Without JavaScript the form is hidden and a direct email link is shown.
 
-## Technology marks
+## Credits
 
-WordPress W mark: https://wordpress.org/about/logos/ . Oracle APEX light icon: selfh.st/icons, CC BY 4.0, https://cdn.jsdelivr.net/gh/selfhst/icons/svg/oracle-apex-light.svg . Frontend browser/code illustration is an original SVG. Brand marks identify the technologies used; they do not imply endorsement.
-
-Python and Django logos: devicons/devicon, https://github.com/devicons/devicon (MIT). Power BI icon: simple-icons v11, https://github.com/simple-icons/simple-icons (CC0). Brand marks retain their respective owners. Power BI is listed as an additional tool; no Power BI project, proficiency level or work experience is asserted.
-
-Oracle APEX light icon is rendered in navy as a monochrome adaptation for visibility on the white theme; original geometry is preserved.
-
-## Detail pages and interactive samples
-
-11 project detail pages and 6 dedicated skill detail pages use the white and blue theme with 3D interface illustrations, technology tables, and a working browser-local form/table demo. The sample supports adding, searching, status changes, removing, and reset. It is illustrative and does not access client records. Enquiry forms use native validation and prepare a mailto draft; visitors review and send through their own email application. There is no backend submission or fake success state.
-
-Technology badge icons: devicons/devicon (MIT), plus Simple Icons v11 (CC0) for Elementor and Apache ECharts. SQL, responsive UI and chart symbols are original SVG illustrations, as those concepts have no single official logo. Product marks remain the property of their respective owners.
+Interface icons are original line icons; the GitHub and LinkedIn outlines are adapted from Feather Icons (MIT).

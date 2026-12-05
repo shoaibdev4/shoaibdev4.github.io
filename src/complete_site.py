@@ -1,1043 +1,713 @@
-"""Apply the portfolio theme and publish the expanded project catalog."""
-from base64 import b64decode
-from html import escape, unescape
+"""Build the portfolio into dist/.
+
+Run:  python3 src/complete_site.py   (then the Tailwind CLI compiles src/input.css)
+
+dist/ is generated output. This script deletes it and rebuilds every page from
+src/content.py and copies src/static/ into dist/assets/, so running the build
+twice produces identical files and never stacks duplicate sections.
+"""
+import json
+import shutil
+from datetime import date
+from html import escape
 from pathlib import Path
-from re import DOTALL, escape as regex_escape, findall, search, sub
-from xml.etree import ElementTree as ET
 
-DIST = Path(__file__).resolve().parents[1] / 'dist'
+from content import (CAPTURED, CATEGORIES, CATEGORY_ICON, EXPERIENCE_AREAS, FEATURED, GITHUB_WORK, OTHER_TOOLS,
+                     PERSON, PROCESS, PROJECTS, SKILL_GROUPS, SKILL_ORDER, SKILLS)
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / 'dist'
+STATIC = Path(__file__).resolve().parent / 'static'
 SITE = 'https://shoaibdev4.github.io/'
-GITHUB = 'https://github.com/shoaibdev4'
-THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=4">'
-MARKER = '<!-- portfolio-theme-v2 -->'
+V = '20261205'  # cache-busting version for CSS, JS, icons, and favicon
+YEAR = date.today().year
 
-PROJECTS = (
-    (12, 'Oman Society of Engineers — Professional Bodies', 'WordPress',
-     'A bilingual Elementor page that makes professional body profiles easier to browse.',
-     ('Built responsive cards for names, qualifications, designations, and biographies.',
-      'Organized English and Arabic content and provided expandable biographies for smaller screens.'),
-     'WordPress · Elementor · Bilingual content', None),
-    (13, 'Show and Hide Oracle APEX Regions', 'Enterprise UI',
-     'A worked example of controlling visibility in Oracle APEX with buttons and Dynamic Actions.',
-     ('Configured button-driven Show and Hide actions.',
-      'Documented the page structure, startup behavior, action order, and runtime results.'),
-     'Oracle APEX · Dynamic Actions', f'{GITHUB}/hide-region-width-dynamic-action'),
-    (14, 'CRUD Interface Demo', 'Web application',
-     'A GitHub practice project for managing records through a small web interface.',
-     ('Built a form and a record-management interface.',
-      'Used JavaScript for interactions and included a PHP handler in the source.'),
-     'HTML · CSS · JavaScript · PHP', f'{GITHUB}/CRUD'),
-    (15, 'Restaurant Menu Interface', 'Frontend',
-     'A restaurant menu interface with separate pages for dishes and offers.',
-     ('Built menu pages for starters, pasta, salads, and other categories.',
-      'Used Bootstrap and custom styles to organize navigation and menu cards.'),
-     'HTML · CSS · Bootstrap', f'{GITHUB}/working_cardsweb'),
-)
+BY_N = {p['n']: p for p in PROJECTS}
+TOTAL = len(PROJECTS)
 
-HOME_SECTIONS = """
-    <!-- expanded-home -->
-    <section class="section" id="about" aria-labelledby="about-title">
-      <div class="wrap home-split">
-        <div data-reveal>
-          <p class="kicker">About me</p>
-          <h2 id="about-title">A developer focused on everyday usability</h2>
-          <p class="intro">I work across WordPress, frontend development, and Oracle APEX, with experience building bilingual interfaces, dashboards, and responsive sites.</p>
-          <div class="actions">
-            <a class="button outline" href="about.html">About me ↗</a>
-            <a class="text-link" href="experience.html">View experience ↗</a>
-          </div>
-        </div>
-        <aside class="card" data-reveal aria-label="Professional profile">
-          <h3>Based in Lahore, Pakistan</h3>
-          <p>3+ years of frontend and WordPress development.</p>
-          <p>English and Urdu. I also build bilingual English and Arabic interfaces.</p>
-        </aside>
-      </div>
-    </section>
-
-    <section class="section grid-paper" aria-labelledby="process-title">
-      <div class="wrap">
-        <div class="section-head"><h2 id="process-title">How I work</h2></div>
-        <div class="cards">
-          <article class="card" data-reveal>
-            <h3>Understand the requirements</h3>
-            <p>Map the content, user flows, and actions people need to complete.</p>
-          </article>
-          <article class="card" data-reveal>
-            <h3>Design and build</h3>
-            <p>Build reusable layouts and components that fit the project's platform and content.</p>
-          </article>
-          <article class="card" data-reveal>
-            <h3>Test and refine</h3>
-            <p>Check responsive layouts, navigation, and core interactions before delivery.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="github-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="github-title">GitHub projects</h2>
-          <a class="text-link" href="https://github.com/shoaibdev4">GitHub profile ↗</a>
-        </div>
-        <div class="cards">
-          <article class="card" data-reveal>
-            <h3>Show and Hide Oracle APEX Regions</h3>
-            <p>A practical guide to button-driven Dynamic Actions.</p>
-            <a class="text-link" href="project-13.html">Read the APEX project overview ↗</a>
-          </article>
-          <article class="card" data-reveal>
-            <h3>CRUD Interface Demo</h3>
-            <p>A practice app for record management using JavaScript and PHP.</p>
-            <a class="text-link" href="project-14.html">Explore the CRUD demo ↗</a>
-          </article>
-          <article class="card" data-reveal>
-            <h3>Restaurant Menu Interface</h3>
-            <p>Bootstrap pages for browsing dishes and offers.</p>
-            <a class="text-link" href="project-15.html">Explore the menu interface ↗</a>
-          </article>
-        </div>
-      </div>
-    </section>
-"""
-
-INNER_CSS = """
-:root {
-  --navy: #08213c;
-  --green: #277d2e;
-  --dark-green: #1f6525;
-  --burgundy: #8a1420;
-  --muted: #4a5d73;
-  --border: #c5cfda;
-  --paper: #f3f7f0;
-  --radius: 1rem;
-}
-html { scroll-padding-top: 6rem; }
-body { color: var(--navy); background: white; }
-.site-header, .site-footer, main { overflow-wrap: anywhere; }
-body > .site-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  width: 100%;
-  max-width: none;
-  min-height: 4.5rem;
-  margin: 0;
-  padding-inline: max(1rem, calc((100% - 74rem) / 2));
-  border-top: 3px solid var(--burgundy);
-  border-bottom: 1px solid var(--border);
-  background: #fff;
-}
-.site-header .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--navy); font-weight: 800; }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  flex: none;
-  border-radius: .65rem;
-  background: var(--navy);
-  color: white;
-}
-nav a[aria-current], nav a:hover, a:hover, .accent, .text-link, .page-heading h1 .accent,
-.detail-breadcrumb a, .detail-section-nav a, .detail-hero em { color: var(--burgundy); }
-nav a[aria-current]::after { background: var(--burgundy); }
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
-  outline: 3px solid var(--burgundy);
-  outline-offset: 3px;
-}
-.site-header .menu-btn { min-height: 2.75rem; color: var(--navy); border-color: var(--border); }
-.header-contact, .button, .filter[aria-pressed=true] {
-  color: #fff;
-  background: var(--green);
-  border: 1px solid var(--green);
-  box-shadow: none;
-}
-.header-contact:hover, .button:hover { background: var(--dark-green); color: white; }
-.button.secondary { color: var(--burgundy); background: white; border: 1px solid var(--burgundy); box-shadow: none; }
-.button.secondary:hover { background: var(--burgundy); color: white; }
-.skip { background: var(--navy); }
-.page-heading, .detail-hero {
-  margin-block: 1.25rem 2rem;
-  padding: clamp(1.1rem, 5vw, 3.6rem);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--paper);
-  background-image: linear-gradient(#277d2e12 1px, transparent 1px), linear-gradient(90deg, #277d2e12 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-.page-heading h1, .detail-hero h1 { color: var(--navy); font-size: clamp(2rem, 5.5vw, 4rem); }
-.page-heading .eyebrow, .eyebrow, .section-kicker, .detail-hero .pill, .pill {
-  color: var(--dark-green);
-  background: #eaf3e6;
-  border-color: #dce6d5;
-}
-.panel, .compact-project, .detail-at-a-glance, .detail-section-nav, .detail-chip, .table-scroll, .demo-card,
-.technology-card, .enquiry-form, .component-form {
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: white;
-  box-shadow: none;
-}
-.compact-project:hover, .compact-project:focus-within { border-color: var(--green); }
-.compact-project > a > span, .detail-section-nav a:hover, .detail-chip strong { color: var(--dark-green); }
-.detail-section-nav { position: static; }
-.detail-hero::before { content: none; }
-.profile-photo { aspect-ratio: 1; object-fit: cover; mix-blend-mode: normal; }
-.contact-compose { margin-bottom: clamp(2rem, 7vw, 5rem); }
-.contact-compose h2 { margin-bottom: .75rem; font-size: 1.6rem; font-weight: 750; }
-.contact-compose > p { margin-bottom: 1rem; color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) {
-  .inner-reveal { animation: inner-rise .4s ease-out both; }
-  @keyframes inner-rise { from { translate: 0 10px; } }
-}
-.cta, .project-enquiry { border: 1px solid var(--border); border-radius: var(--radius); }
-.cta, .project-enquiry { background: var(--paper); }
-.cta h2 em, .project-enquiry h2 em { color: var(--burgundy); }
-.cta-art { display: none; }
-.cta { grid-template-columns: 1fr; }
-.muted, .footer-main a, .footer-main p, .footer-bottom { color: var(--muted); }
-.site-footer { background: #f2f5f8; border-top: 1px solid var(--border); }
-.site-header .brand img, .site-footer .portfolio-logo { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
-.case-body { display: grid; gap: 1.25rem; margin-block: 0 3rem; }
-.case-body .panel { padding: clamp(1rem, 4vw, 2rem); }
-.case-body h2 { color: var(--navy); font-size: 1.5rem; font-weight: 750; margin-bottom: .65rem; }
-.case-body ul { list-style: disc; padding-left: 1.2rem; }
-.case-body .detail-actions { margin-top: 1rem; }
-.detail-main, .detail-main > *, .detail-hero > *, .detail-section > *, .grid > * { min-width: 0; }
-@media (max-width: 767px) {
-  html { scroll-padding-top: 5rem; }
-  body > .site-header { min-height: 4rem; flex-wrap: wrap; gap: .6rem; padding: .55rem .8rem !important; }
-  .site-header nav { gap: .4rem 1rem; }
-  .site-header nav a { padding-block: .45rem; }
-  .detail-hero, .page-heading { padding: 1rem; }
-  .detail-main, main.max-w-7xl { padding-inline: .85rem; }
-  .panel { padding: 1rem; }
-  .detail-actions { flex-wrap: wrap; }
-}
-.cta > div > p, .site-footer .footer-bottom p, .site-footer .footer-bottom span,
-.detail-breadcrumb > span:last-child, .detail-preview-bar > span, .detail-at-a-glance dt,
-.technology-table tbody td, .demo-stats > div > span, .form-note, .component-form .form-note,
-.reset-demo, .table-search-label, .remove-component, .project-enquiry .form-note {
-  color: #4a5d73;
-}
-.technology-table tbody td a, .draft-fallback a, .enquiry-form noscript a {
-  color: var(--burgundy);
-  text-decoration: underline;
-}
-.enquiry-form .form-note, .component-form .form-note { color: #4a5d73 !important; }
-.draft-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
-.draft-fields:disabled { display: none; }
-.draft-fallback { margin-top: .75rem; }
-.enquiry-form:has(.draft-fields:disabled) .draft-fallback { display: none; }
-.detail-pagination { margin-bottom: 2rem; flex-wrap: wrap; }
-@media (max-width: 767px) {
-  body:not(.menu-enhanced) .site-header { position: static; }
-  body:not(.menu-enhanced) .site-header nav { display: flex; }
-  body:not(.menu-enhanced) .site-header .menu-btn { display: none; }
-}
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  .compact-project:hover, .button:hover { transform: none; }
-}
-"""
-
-HOME_CSS = """
-    .brand img, .footer-brand img { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
-    .hero-image.portrait { width: min(100%, 26rem); justify-self: center; aspect-ratio: 1; object-fit: cover; }
-    .home-split { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); }
-    .home-split .kicker { margin-bottom: .5rem; }
-    @media (max-width: 45rem) { .home-split { grid-template-columns: minmax(0, 1fr); } }
-"""
-
-
-def read(name):
-    return (DIST / name).read_text(encoding='utf-8')
-
-
-def write(name, content):
-    (DIST / name).write_text(content, encoding='utf-8')
-
-
-def inner_theme(html, name):
-    if MARKER in html:
-        return html
-    html = html.replace('assets/app.js?v=details-icons-v11', 'assets/app.js?v=portfolio-v3')
-    html = html.replace('</head>', f'{THEME}{MARKER}</head>', 1)
-    html = html.replace('content="#ffffff" name="theme-color"', 'content="#08213c" name="theme-color"')
-    html = sub(r'(<a aria-label="Shoaib Ahmad home" class="brand" href=")index.html(">).*?</a>',
-               r'\1./\2<span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad</a>', html, count=1)
-    html = html.replace('href="index.html"', 'href="./"')
-    html = sub(r'<img alt="Shoaib Ahmad personal logo"[^>]+/>',
-               '<strong><span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad</strong>', html)
-    html = html.replace('id="menu">Menu +', 'id="menu" type="button">Menu')
-    if name in ('about', 'skills', 'experience', 'projects', 'contact'):
-        titles = {'about': 'About me', 'skills': 'Technical skills', 'experience': 'Professional experience',
-                  'projects': 'Project archive', 'contact': 'Contact me'}
-        html = sub(r'(<section class="page-heading">)<p class="eyebrow">.*?</p><h1[^>]*>.*?</h1>',
-                   lambda match: f'{match[1]}<h1>{titles[name]}</h1>', html, count=1, flags=DOTALL)
-    return html
-
-
-def case_page(project, base):
-    number, title, category, summary, details, tools, url = project
-    filename = f'project-{number}.html'
-    nav = base[base.index('<header'):base.index('<main')].replace(
-        'aria-current="page" href="projects.html"', 'href="projects.html"')
-    footer = base[base.index('<footer'):base.index('</footer>') + len('</footer>')]
-    name, desc = escape(title), escape(summary)
-    anchor = f'<a class="button" href="{escape(url)}">View GitHub repository ↗</a>' if url else ''
-    points = ''.join(f'<li>{escape(point)}</li>' for point in details)
-    return f"""<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name} | Shoaib Ahmad</title>
-<meta name="description" content="{desc}"><meta name="theme-color" content="#08213c">
-<link rel="canonical" href="{SITE}{filename}"><meta property="og:url" content="{SITE}{filename}">
-<meta property="og:title" content="{name} | Shoaib Ahmad"><meta property="og:description" content="{desc}">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/styles.css?v=portfolio-v2">{THEME}{MARKER}
-<script src="assets/app.js?v=portfolio-v3" defer></script>
-</head><body><a class="skip" href="#main">Skip to content</a>
-{nav}
-<main class="max-w-7xl mx-auto px-6" id="main">
-<nav class="detail-breadcrumb" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="projects.html">Projects</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
-<section class="page-heading"><h1>{name}</h1><p class="muted mt-6">{desc}</p>
-<div class="detail-actions">{anchor}<a class="button secondary" href="projects.html">All projects</a></div></section>
-<section class="case-body" aria-label="Project details">
-<div class="panel"><h2>Project highlights</h2><ul>{points}</ul></div>
-<div class="panel"><h2>Technology</h2><p>{escape(tools)}</p></div>
-</section></main>{footer}</body></html>
-"""
-
-
-def add_listings(html):
-    if 'href="project-12.html"' in html:
-        return html
-    cards = []
-    for number, title, category, *_ in PROJECTS:
-        cards.append(f'<article class="project compact-project" data-category="{category}">'
-                     f'<a href="project-{number}.html"><h2>{escape(title)}</h2><span aria-hidden="true">↗</span></a></article>')
-    html = html.replace('</article></section><section class="cta', '</article>' + ''.join(cards) + '</section><section class="cta', 1)
-    html = html.replace('>11 projects</p>', '>15 projects</p>')
-    return html.replace('Explore every project from my CV, one by one. Choose a category or open a project to learn more.',
-                        'Browse client websites, business applications, and GitHub projects. Filter by category or open a project to see the details.')
-
-
-def add_live_link(html, url):
-    if url in html:
-        return html
-    link = f'<a class="button secondary" href="{url}">Visit live website ↗</a>'
-    return html.replace('<div class="detail-actions">', '<div class="detail-actions">' + link, 1)
-
-
-def update_sitemap():
-    path = DIST / 'sitemap.xml'
-    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
-    ET.register_namespace('', namespace)
-    tree = ET.parse(path)
-    root = tree.getroot()
-    tag = '{' + namespace + '}'
-    urls = {node.text for node in root.iter(tag + 'loc')}
-    for number, *_ in PROJECTS:
-        url = f'{SITE}project-{number}.html'
-        if url not in urls:
-            item = ET.SubElement(root, tag + 'url')
-            ET.SubElement(item, tag + 'loc').text = url
-    ET.indent(tree)
-    tree.write(path, encoding='utf-8', xml_declaration=True)
-
-
-def repair_page(html, name):
-    html = html.replace('site-theme.css?v=2', 'site-theme.css?v=4').replace('site-theme.css?v=3', 'site-theme.css?v=4')
-    html = html.replace('app.js?v=portfolio-v2', 'app.js?v=portfolio-v3')
-    html = sub(r'(<main\b[^>]* id="main")(?=>)', r'\1 tabindex="-1"', html, count=1)
-    if 'data-safe-draft' not in html:
-        html = sub(
-            r'(<form class="enquiry-form"[^>]*)(>)(.*?)(</form>)',
-            lambda m: m[1] + ' method="post" data-safe-draft>'
-            + '<fieldset class="draft-fields" disabled>' + m[3] + '</fieldset>'
-            + '<noscript><p>The draft form requires JavaScript. '
-            + '<a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a>.</p></noscript>'
-            + '<p class="draft-fallback"><a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a></p>'
-            + m[4],
-            html, count=1, flags=DOTALL,
-        )
-    if name.startswith('project-'):
-        number = int(name.split('-')[1])
-        last = max(project[0] for project in PROJECTS)
-        previous = number - 1 if number > 1 else last
-        following = number + 1 if number < last else 1
-        pagination = (
-            '<nav aria-label="Project navigation" class="detail-pagination">'
-            f'<a href="project-{previous}.html">← Previous project</a>'
-            '<a href="projects.html">All projects</a>'
-            f'<a href="project-{following}.html">Next project →</a></nav>'
-        )
-        if 'aria-label="Project navigation"' in html:
-            html = sub(r'<nav aria-label="Project navigation"[^>]*>.*?</nav>',
-                       pagination, html, count=1, flags=DOTALL)
-        else:
-            html = html.replace('</main>', pagination + '</main>', 1)
-    return html
-
-
-def repair_interactions(app):
-    app = app.replace(
-        "row.status=select.value;render();announce(",
-        "row.status=select.value;const position=[...tbody.querySelectorAll('.component-status')].indexOf(select);render();tbody.querySelectorAll('.component-status')[position]?.focus();announce(",
-    )
-    if '// Enable enhanced navigation and draft form' not in app:
-        app += """
-// Enable enhanced navigation and draft form only after their handlers are installed.
-if (menu) document.body.classList.add('menu-enhanced');
-document.querySelectorAll('[data-safe-draft] .draft-fields').forEach(fields => {
-  fields.disabled = false;
-});
-"""
-    return app
-
-
-PALETTE = {
-    '#08213c': '#12211e',
-    '#277d2e': '#28634f',
-    '#1f6525': '#1e503f',
-    '#8a1420': '#28634f',
-    '#4a5d73': '#47554f',
-    '#c5cfda': '#ccd8d0',
-    '#f3f7f0': '#f6f4ed',
-    '#f2f5f8': '#f6f4ed',
-    '#eaf3e6': '#edf3ee',
-    '#dce6d5': '#d9e4db',
-    '#e7f1e4': '#edf3ee',
+IMAGES = {
+    'zahida-home': dict(srcset=((640, 'zahida-home-640.webp'), (1280, 'zahida-home-1280.webp')), w=1280, h=800),
+    'adwise-home': dict(srcset=((640, 'adwise-home-640.webp'), (1280, 'adwise-home-1280.webp')), w=1280, h=800),
+    'hall-home': dict(srcset=((640, 'hall-home-640.webp'), (1280, 'hall-home-1280.webp')), w=1280, h=800),
+    'apex-show-hide-1': dict(srcset=((1200, 'apex-show-hide-1.webp'),), w=1200, h=428, fit='contain'),
+    'apex-show-hide-2': dict(srcset=((1200, 'apex-show-hide-2.webp'),), w=1200, h=424, fit='contain'),
 }
 
-HOME_REFRESH_CSS = """
-    .site-header { border-top-width: 2px; }
-    .hero.grid-paper { background-image: none; }
-    .hero { padding-block: clamp(2.6rem, 6vw, 5rem); }
-    .hero-image.portrait { width: min(100%, 350px); }
-    h1 span { color: var(--navy); }
-    #work.grid-paper { background-color: #fff; background-image: none; }
-    #expertise { background: #f6f4ed; border-block: 1px solid var(--border); }
-    .project { border-top: 3px solid var(--green); }
-    .contact-panel { background: var(--navy); color: white; }
-    .footer-row nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
-    @media (max-width: 52rem) {
-      .hero-image.portrait { width: min(100%, 21rem); }
-      .site-header:has(.menu[hidden]) { position: static; }
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      @keyframes fade-up { from { translate: 0 8px; } to { translate: 0 0; } }
-    }
-"""
+NAV = (('index', 'Home', '/'), ('about', 'About', '/about.html'), ('skills', 'Skills', '/skills.html'),
+       ('experience', 'Experience', '/experience.html'), ('projects', 'Projects', '/projects.html'),
+       ('contact', 'Contact', '/contact.html'))
 
-INNER_REFRESH_CSS = """
-body > .site-header { border-top-width: 2px; }
-.page-heading, .detail-hero { background-image: none; }
-.compact-project, .panel { border-color: var(--border); }
-.detail-preview-card, .detail-at-a-glance, .technology-table, .ui-demo, .project-enquiry {
-  --blue: var(--green);
+
+def e(text):
+    return escape(str(text), quote=True)
+
+
+def icon(name, cls='icon'):
+    return (f'<svg class="{cls}" aria-hidden="true" focusable="false">'
+            f'<use href="/assets/icons.svg?v={V}#{name}"></use></svg>')
+
+
+def ext_link(href, text, cls='btn btn-secondary'):
+    return (f'<a class="{cls}" href="{e(href)}" target="_blank" rel="noopener">{e(text)}'
+            f'{icon("external")}<span class="sr-only"> (opens in a new tab)</span></a>')
+
+
+def btn(href, text, variant='primary', icon_name='arrow-right'):
+    trailing = icon(icon_name) if icon_name else ''
+    return f'<a class="btn btn-{variant}" href="{e(href)}">{e(text)}{trailing}</a>'
+
+
+def project_url(n):
+    return f'/project-{n}.html'
+
+
+def skill_url(key):
+    return f'/skill-{key}.html'
+
+
+def img(key, alt, sizes, eager=False, cls=''):
+    data = IMAGES[key]
+    srcset = ', '.join(f'/assets/img/{f} {w}w' for w, f in data['srcset'])
+    src = '/assets/img/' + data['srcset'][-1][1]
+    loading = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    klass = f' class="{cls}"' if cls else ''
+    return (f'<img{klass} src="{src}" srcset="{srcset}" sizes="{sizes}" width="{data["w"]}" height="{data["h"]}" '
+            f'alt="{e(alt)}" {loading}>')
+
+
+def portrait(eager, sizes='(min-width: 64rem) 26rem, (min-width: 40rem) 22rem, 82vw'):
+    loading = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    return ('<figure class="portrait"><img src="/assets/img/shoaib-ahmad-portrait-720.webp" '
+            'srcset="/assets/img/shoaib-ahmad-portrait-480.webp 480w, /assets/img/shoaib-ahmad-portrait-720.webp 720w" '
+            f'sizes="{sizes}" width="720" height="720" alt="Portrait of Shoaib Ahmad wearing a black outfit" {loading}></figure>')
+
+
+def tags(items, label='Technologies'):
+    return f'<ul class="tags" aria-label="{e(label)}">' + ''.join(f'<li>{e(t)}</li>' for t in items) + '</ul>'
+
+
+def check_list(items, cls='check-list'):
+    return f'<ul class="{cls}">' + ''.join(f'<li>{icon("check")}<span>{e(i)}</span></li>' for i in items) + '</ul>'
+
+
+def section(body, title=None, eyebrow=None, intro=None, sid=None, tint=False, link=None, cls=''):
+    sid = sid or (title and ''.join(ch if ch.isalnum() else '-' for ch in title.lower()).strip('-'))
+    classes = ' '.join(c for c in ('section', 'section-tint' if tint else '', cls) if c)
+    head = ''
+    if title:
+        kicker = f'<p class="eyebrow">{e(eyebrow)}</p>' if eyebrow else ''
+        lead = f'<p class="section-intro">{e(intro)}</p>' if intro else ''
+        side = (f'<a class="text-link" href="{e(link[1])}">{e(link[0])}{icon("arrow-right")}</a>') if link else ''
+        head = (f'<div class="section-head"><div>{kicker}<h2 id="{sid}-title">{e(title)}</h2>{lead}</div>{side}</div>')
+    label = f' aria-labelledby="{sid}-title"' if title else ''
+    return f'<section class="{classes}" id="{sid}"{label}><div class="container">{head}{body}</div></section>'
+
+
+def breadcrumb(*trail):
+    items = ['<li><a href="/">Home</a></li>']
+    for text, href in trail[:-1]:
+        items.append(f'<li><a href="{e(href)}">{e(text)}</a></li>')
+    items.append(f'<li><span aria-current="page">{e(trail[-1][0])}</span></li>')
+    return '<nav class="breadcrumb" aria-label="Breadcrumb"><ol>' + ''.join(items) + '</ol></nav>'
+
+
+def page_hero(title, lead, trail, eyebrow=None, actions='', extra='', media='', icon_name=None):
+    kicker = f'<p class="eyebrow">{e(eyebrow)}</p>' if eyebrow else ''
+    tile = f'<span class="icon-tile icon-tile-lg">{icon(icon_name)}</span>' if icon_name else ''
+    acts = f'<div class="actions">{actions}</div>' if actions else ''
+    text = f'<div class="page-hero-text">{tile}{kicker}<h1>{e(title)}</h1><p class="lead">{e(lead)}</p>{extra}{acts}</div>'
+    inner = f'<div class="page-hero-grid">{text}{media}</div>' if media else text
+    return f'<section class="page-hero"><div class="container">{breadcrumb(*trail)}{inner}</div></section>'
+
+
+def cta_band(title='Have a project in mind?', text='Tell me what you want to build and what visitors or users need to do. I’ll reply by email.'):
+    return (f'<section class="cta-band" aria-labelledby="cta-title"><div class="container cta-inner">'
+            f'<div><h2 id="cta-title">{e(title)}</h2><p>{e(text)}</p></div>'
+            f'<div class="actions">{btn("/contact.html", "Contact me", "light")}'
+            f'<a class="btn btn-outline-light" href="mailto:{PERSON["email"]}">{icon("mail")}Email directly</a></div>'
+            f'</div></section>')
+
+
+# ---------------------------------------------------------------- project parts
+def project_media(p, sizes, eager=False):
+    shots = p.get('shots')
+    if shots:
+        key, alt = shots[0]
+        fit = ' fit-contain' if IMAGES[key].get('fit') else ''
+        return (f'<div class="project-media{fit}">{img(key, alt, sizes, eager)}'
+                f'<span class="media-badge">{"Live site" if p.get("live") else "Screenshot"}</span></div>')
+    kind = p['category'].split()[0].lower()
+    return (f'<div class="project-media project-cover cover-{kind}" aria-hidden="true">'
+            f'<span class="mock">{MOCKS[kind]}</span>'
+            f'<span class="media-badge media-badge-soft">Illustration · not a screenshot</span></div>')
+
+
+def _row(cls, n, heights=None):
+    cells = ''.join(f'<i style="--h:{h}%"></i>' for h in heights) if heights else '<i></i>' * n
+    return f'<span class="mock-row {cls}">{cells}</span>'
+
+
+# Small CSS illustrations for projects without public screenshots (decorative, labelled as illustrations).
+MOCKS = {
+    'enterprise': _row('kpis', 3) + _row('bars', 0, (45, 70, 55, 85, 60, 95, 75)),
+    'web': '<span class="mock-bar"></span>' + ''.join(_row('trow', 3) for _ in range(4)),
+    'wordpress': '<span class="mock-bar"></span><span class="mock-hero"></span>' + _row('cols', 3),
+    'frontend': '<span class="mock-bar"></span>' + _row('cols cols-2', 2) + _row('cols', 3),
 }
-.detail-preview-card, .project-enquiry, .detail-at-a-glance { background: #f6f4ed; }
-.detail-orbit { border-color: var(--border); }
-.profile-photo { max-width: 350px; margin-inline: auto; }
-.page-heading > p.muted, .detail-hero > div > p:not(.eyebrow),
-.detail-preview-body .preview-identity > span:last-child, .detail-section .detail-source-note { color: #47554f !important; }
-.detail-section-nav, .detail-pagination { gap: .65rem; }
-.detail-section-nav a, .detail-pagination a, .draft-fallback a { color: var(--dark-green); }
-a:focus-visible, button:focus-visible { scroll-margin-block: .5rem; }
-"""
 
 
-def use_palette(content):
-    for previous, current in PALETTE.items():
-        content = content.replace(previous, current)
-    return content
+def project_card(p, i=0, filterable=False):
+    cat = f' data-category="{e(p["category"])}"' if filterable else ''
+    tech = [t for t, _ in p['tech']][:4]
+    extra = ''
+    if p.get('live'):
+        extra = ext_link(p['live'], 'Live site', 'text-link card-extra')
+    elif p.get('repo'):
+        extra = ext_link(p['repo'], 'GitHub', 'text-link card-extra')
+    return (f'<article class="card project-card"{cat} data-reveal style="--i:{i % 6}">'
+            f'{project_media(p, "(min-width: 64rem) 23rem, (min-width: 40rem) 45vw, 92vw")}'
+            f'<div class="card-body"><p class="card-kicker">{icon(CATEGORY_ICON[p["category"]])}{e(p["category"])}</p>'
+            f'<h3><a class="card-link" href="{project_url(p["n"])}">{e(p["title"])}</a></h3>'
+            f'<p>{e(p["summary"])}</p>{tags(tech)}'
+            f'<div class="card-actions"><span class="card-cta" aria-hidden="true">View case study{icon("arrow-right")}</span>{extra}</div>'
+            f'</div></article>')
 
 
-def refresh_home(html):
-    if '<!-- portfolio-emerald-v1 -->' in html:
-        return html
-    html = sub(r'(?m)^[ \t]*</style>', HOME_REFRESH_CSS + '</style><!-- portfolio-emerald-v1 -->', html, count=1)
-    html = html.replace('href="#expertise">Skills', 'href="skills.html">Skills')
-    html = html.replace('href="#work">Projects', 'href="projects.html">Projects')
-    html = html.replace('Websites &amp; application interfaces</span>', 'WordPress &amp; Oracle APEX developer</span>')
-    html = html.replace(
-        'I build responsive WordPress sites, custom frontend interfaces, and Oracle APEX dashboards. I have over three years of experience making websites and business applications easier to use.',
-        'I build responsive WordPress websites, Oracle APEX dashboards, and custom frontend interfaces. I’m based in Lahore and have over three years of development experience.',
-    )
-    html = html.replace('A developer focused on everyday usability', 'About Shoaib')
-    html = html.replace(
-        'I work across WordPress, frontend development, and Oracle APEX, with experience building bilingual interfaces, dashboards, and responsive sites.',
-        'My work includes bilingual English and Arabic websites, data-driven reports, and responsive layouts for business applications.',
-    )
-    html = html.replace('3+ years of frontend and WordPress development.', 'Frontend, WordPress, and Oracle APEX.')
-    html = html.replace('English and Urdu. I also build bilingual English and Arabic interfaces.', 'English and Urdu.')
-    html = html.replace('Tell me what you need for your website or application.',
-                        'Share your goals, timeline, and what you need visitors to do.')
-    services = search(r'    <section[^>]* id="expertise".*?</section>', html, DOTALL)
-    work = search(r'    <section[^>]* id="work".*?</section>', html, DOTALL)
-    if services and work and services.start() < work.start():
-        html = (html[:services.start()] + work[0] + html[services.end():work.start()]
-                + services[0] + html[work.end():])
-    html = html.replace(
-        '<nav aria-label="Social links">',
-        '<nav aria-label="Footer links"><a href="projects.html">Projects</a><a href="contact.html">Contact</a>',
-        1,
-    )
-    return html
+def project_grid(numbers, filterable=False):
+    return '<div class="card-grid">' + ''.join(project_card(BY_N[n], i, filterable) for i, n in enumerate(numbers)) + '</div>'
 
 
-COBALT_PALETTE = {
-    '#12211e': '#192334',
-    '#28634f': '#2454c6',
-    '#1e503f': '#1b42a5',
-    '#47554f': '#435169',
-    '#ccd8d0': '#d5deec',
-    '#f6f4ed': '#f8f6f0',
-    '#edf3ee': '#eef3ff',
-    '#d9e4db': '#d8e3ff',
-}
-
-NAV_LINKS = (
-    ('index', 'Home', '/'),
-    ('about', 'About', '/about.html'),
-    ('skills', 'Skills', '/skills.html'),
-    ('experience', 'Experience', '/experience.html'),
-    ('projects', 'Projects', '/projects.html'),
-    ('contact', 'Contact', '/contact.html'),
-)
-
-NAV_CSS = """
-#portfolio-header {
-  position: sticky; top: 0; z-index: 20; width: 100%; min-height: 0;
-  margin: 0; padding: 0 !important; background: #fff; border: 0;
-  border-top: 2px solid #2454c6; border-bottom: 1px solid #d5deec; box-sizing: border-box; color: #192334;
-  font: 600 15px/1.35 system-ui, sans-serif;
-}
-#portfolio-header *, #portfolio-header *::before, #portfolio-header *::after { box-sizing: border-box; }
-#portfolio-header .portfolio-header-inner {
-  width: min(74rem, calc(100% - clamp(1.5rem, 7vw, 6rem))); margin: 0 auto; min-height: 4.5rem;
-  display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.75rem;
-}
-#portfolio-header .portfolio-brand { display: inline-flex; align-items: center; min-width: 0; flex: none; padding: 0; }
-#portfolio-header .portfolio-brand img { display: block; width: clamp(8.4rem, 16vw, 11.875rem); height: auto; }
-#portfolio-header nav { display: flex; flex-wrap: wrap; width: auto; align-items: center; gap: .25rem; margin: 0; padding: 0; font: inherit; }
-#portfolio-header a, #portfolio-header button { font: inherit; letter-spacing: normal; text-decoration: none; text-transform: none; }
-#portfolio-header nav a, #portfolio-header button {
-  position: static; display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .7rem;
-  color: #192334; background: transparent; border: 1px solid transparent; border-radius: .45rem;
-}
-#portfolio-header nav a::after { display: none; }
-#portfolio-header nav a[aria-current], #portfolio-header nav a:hover { color: #1b42a5; background: #eef3ff; }
-#portfolio-header nav a.portfolio-contact { color: white; background: #2454c6; }
-#portfolio-header nav a.portfolio-contact:hover, #portfolio-header nav a.portfolio-contact[aria-current] { background: #1b42a5; color: white; }
-#portfolio-header button { border-color: #d5deec; cursor: pointer; }
-#portfolio-header :focus-visible { outline: 3px solid #2454c6; outline-offset: 2px; }
-#portfolio-header [hidden] { display: none !important; }
-html { scroll-padding-top: 5.5rem; }
-@media (max-width: 52rem) {
-  #portfolio-header .portfolio-header-inner { flex-wrap: wrap; padding-block: .6rem; min-height: 4rem; }
-  #portfolio-header nav { width: 100%; }
-  #portfolio-header:not([data-enhanced]) { position: static; }
-}
-"""
-
-NAV_JS = """
-(() => {
-  const header = document.querySelector('#portfolio-header');
-  const toggle = header.querySelector('button');
-  const nav = header.querySelector('nav');
-  const mobile = matchMedia('(max-width: 52rem)');
-
-  function setOpen(open) {
-    nav.hidden = mobile.matches && !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'Close menu' : 'Menu';
-  }
-
-  function sync() {
-    const focusInNav = nav.contains(document.activeElement);
-    toggle.hidden = !mobile.matches;
-    setOpen(false);
-    if (mobile.matches && focusInNav) toggle.focus();
-  }
-
-  header.dataset.enhanced = '';
-  sync();
-  mobile.addEventListener('change', sync);
-  toggle.addEventListener('click', () => setOpen(nav.hidden));
-  header.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && mobile.matches && !nav.hidden) {
-      setOpen(false);
-      toggle.focus();
-    }
-  });
-})();
-"""
+def feature_row(p, i):
+    actions = btn(project_url(p['n']), 'Read case study', 'primary')
+    if p.get('live'):
+        actions += ext_link(p['live'], 'Visit live site')
+    return (f'<article class="feature-row" data-reveal>'
+            f'{project_media(p, "(min-width: 64rem) 36rem, 92vw")}'
+            f'<div class="feature-text"><p class="card-kicker">{icon(CATEGORY_ICON[p["category"]])}{e(p["category"])}</p>'
+            f'<h3>{e(p["title"])}</h3><p>{e(p["summary"])}</p>'
+            f'<p class="feature-label">What I worked on</p>{check_list(p["role"][:3])}'
+            f'{tags([t for t, _ in p["tech"]])}<div class="actions">{actions}</div></div></article>')
 
 
-def apply_cobalt(content):
-    for previous, current in COBALT_PALETTE.items():
-        content = content.replace(previous, current)
-    return content
+# ---------------------------------------------------------------- skill parts
+def evidence_label(key):
+    s = SKILLS[key]
+    if s['evidence'] == 'cv':
+        return 'Listed on CV'
+    if s['evidence'] == 'experience':
+        return 'Work experience'
+    n = len(s['projects'])
+    return f'In {n} project{"s" if n != 1 else ""}'
 
 
-def shared_header(page):
-    current = ('projects' if page.startswith('project-') else
-               'skills' if page.startswith('skill-') else page)
+def skill_card(key, i=0):
+    s = SKILLS[key]
+    badge_cls = 'badge badge-muted' if s['evidence'] == 'cv' else 'badge'
+    return (f'<article class="card skill-card" data-reveal style="--i:{i % 6}">'
+            f'<span class="icon-tile">{icon(s["icon"])}</span>'
+            f'<h3><a class="card-link" href="{skill_url(key)}">{e(s["title"])}</a></h3>'
+            f'<p>{e(s["card"])}</p>'
+            f'<div class="card-actions"><span class="{badge_cls}">{e(evidence_label(key))}</span>'
+            f'<span class="card-cta" aria-hidden="true">Explore{icon("arrow-right")}</span></div></article>')
+
+
+# ---------------------------------------------------------------- chrome
+def header(current):
     links = []
-    for key, text, href in NAV_LINKS:
-        state = f' aria-current="{"page" if current == page else "location"}"' if key == current else ''
-        cls = ' class="portfolio-contact"' if key == 'contact' else ''
-        links.append(f'<a href="{href}"{cls}{state}>{text}</a>')
-    return (
-        '<header id="portfolio-header"><div class="portfolio-header-inner">'
-        '<a href="/" class="portfolio-brand" aria-label="Shoaib Ahmad home">'
-        '<img src="/assets/logo.svg?v=cobalt-v1" alt="" width="190" height="46"></a>'
-        '<button type="button" aria-controls="portfolio-navigation" aria-expanded="false" hidden>Menu</button>'
-        '<nav id="portfolio-navigation" aria-label="Main navigation">'
-        + ''.join(links) + '</nav></div></header>'
-    )
+    for key, text, href in NAV:
+        state = ''
+        if key == current:
+            state = ' aria-current="page"'
+        elif current in ('project', 'skill') and key == ('projects' if current == 'project' else 'skills'):
+            state = ' aria-current="true"'
+        cls = ' class="nav-cta"' if key == 'contact' else ''
+        links.append(f'<li><a href="{href}"{cls}{state}>{text}</a></li>')
+    return ('<header class="site-header" data-header><div class="container header-inner">'
+            '<a class="brand" href="/"><img src="/assets/logo.svg?v=' + V + '" alt="Shoaib Ahmad — home" width="190" height="46"></a>'
+            '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">'
+            + icon('menu') + '<span class="nav-toggle-label">Menu</span></button>'
+            '<nav id="site-nav" class="site-nav" aria-label="Main"><ul>' + ''.join(links) + '</ul></nav>'
+            '</div></header>')
 
 
-def unify_page(html, name):
-    html = sub(r'<link\b(?=[^>]*\brel=["\'](?:shortcut )?icon["\'])[^>]*>\s*', '', html)
-    html = sub(r'<link rel="stylesheet" href="/assets/navigation.css[^"]*">\s*', '', html)
-    html = sub(r'<script src="/assets/navigation.js[^"]*" defer></script>\s*', '', html)
-    head_assets = """
-<link rel="icon" href="/assets/favicon.svg?v=cobalt-v1" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/navigation.css?v=1">
-<script src="/assets/navigation.js?v=1" defer></script>
-"""
-    html = html.replace('</head>', head_assets + '</head>', 1)
-    header = shared_header(name)
-    if '<header' in html:
-        html = sub(r'<header\b[^>]*>.*?</header>', lambda _: header, html, count=1, flags=DOTALL)
-    else:
-        html = html.replace('<body>', '<body>' + header, 1)
-    html = html.replace('emerald-v1', 'cobalt-v1').replace('site-theme.css?v=4', 'site-theme.css?v=5')
-    return apply_cobalt(html)
+def footer():
+    explore = ''.join(f'<li><a href="{href}">{text}</a></li>' for _, text, href in NAV)
+    skills = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>'
+                     for k in ('wordpress', 'apex', 'frontend', 'php', 'powerbi'))
+    contact = (f'<li><a href="mailto:{PERSON["email"]}">{icon("mail")}Email</a></li>'
+               f'<li><a href="{PERSON["phone_href"]}">{icon("phone")}{e(PERSON["phone_display"])}</a></li>'
+               f'<li><a href="{PERSON["github"]}" rel="me">{icon("github")}GitHub</a></li>'
+               f'<li><a href="{PERSON["linkedin"]}" rel="me">{icon("linkedin")}LinkedIn</a></li>')
+    return ('<footer class="site-footer"><div class="container">'
+            '<div class="footer-grid"><div class="footer-brand">'
+            f'<a href="/" class="footer-logo"><img src="/assets/logo.svg?v={V}" alt="Shoaib Ahmad — home" width="190" height="46" loading="lazy"></a>'
+            '<p>Frontend, WordPress, and Oracle APEX developer based in Lahore, Pakistan.</p></div>'
+            f'<nav aria-label="Footer"><h2>Explore</h2><ul>{explore}</ul></nav>'
+            f'<div><h2>Skills</h2><ul>{skills}</ul></div>'
+            f'<div><h2>Contact</h2><ul class="footer-contact">{contact}</ul></div></div>'
+            f'<div class="footer-bottom"><p>&copy; <span data-year>{YEAR}</span> Shoaib Ahmad</p>'
+            f'<a href="#top" class="text-link">Back to top{icon("arrow-up")}</a></div>'
+            '</div></footer>')
 
 
-def branded_favicon(logo):
-    shapes = search(r'<svg[^>]*>(.*?)<text', logo, DOTALL)[1]
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-            '<rect width="64" height="64" rx="13" fill="#eef3ff"/>'
-            '<g transform="translate(10.5 9.5)">' + shapes + '</g></svg>\n')
+def person_ld():
+    return {'@type': 'Person', '@id': SITE + '#shoaib-ahmad', 'name': PERSON['name'],
+            'jobTitle': 'Frontend, WordPress and Oracle APEX Developer', 'url': SITE,
+            'address': {'@type': 'PostalAddress', 'addressLocality': 'Lahore', 'addressCountry': 'PK'},
+            'sameAs': [PERSON['github'], PERSON['linkedin']],
+            'knowsAbout': ['WordPress', 'Elementor', 'Oracle APEX', 'Frontend development', 'PHP', 'Tailwind CSS', 'Bootstrap']}
 
 
-SECTION_CSS = """
-:root {
-  --section-ink: #192334;
-  --section-muted: #435169;
-  --section-blue: #2454c6;
-  --section-blue-dark: #1b42a5;
-  --section-soft: #eef3ff;
-  --section-ivory: #f8f6f0;
-  --section-line: #d5deec;
-  --section-radius: 16px;
-}
-body { margin: 0; }
-.portfolio-main, #portfolio-footer { font: 400 16px/1.6 system-ui, sans-serif; color: var(--section-ink); }
-.portfolio-main *, #portfolio-footer * { box-sizing: border-box; }
-.portfolio-main :is(h1,h2,h3,p,ul), #portfolio-footer :is(p,h2) { margin: 0; }
-.portfolio-main :is(h1,h2,h3), #portfolio-footer h2 { font-weight: 750; line-height: 1.15; }
-.portfolio-main p, .portfolio-main li, #portfolio-footer p { color: var(--section-muted); }
-.portfolio-wrap { width: min(74rem, calc(100% - clamp(1.5rem, 7vw, 6rem))); margin-inline: auto; }
-.portfolio-band { padding-block: clamp(2.5rem, 5.2vw, 4.5rem); }
-.portfolio-band + .portfolio-band { border-top: 1px solid var(--section-line); }
-.portfolio-tint { background: var(--section-ivory); }
-.portfolio-hero {
-  background: linear-gradient(128deg, #f7f9ff, var(--section-soft) 70%, #e3ebff);
-  padding-block: clamp(2.7rem, 6.2vw, 5rem);
-}
-.portfolio-hero h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); letter-spacing: -.06em; overflow-wrap: anywhere; }
-.portfolio-hero p { max-width: 59ch; margin-top: .75rem; font-size: clamp(1rem, 2vw, 1.15rem); }
-.portfolio-hero .portfolio-role { margin-top: .55rem; color: var(--section-blue-dark); font-weight: 740; }
-.portfolio-heading { margin-bottom: clamp(1.15rem, 3vw, 1.75rem); }
-.portfolio-heading h2 { font-size: clamp(1.7rem, 3.7vw, 2.65rem); letter-spacing: -.045em; }
-.portfolio-heading p { margin-top: .45rem; max-width: 62ch; }
-.portfolio-grid, .portfolio-split { display: grid; gap: clamp(.8rem, 2vw, 1.35rem); min-width: 0; }
-.portfolio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.portfolio-split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
-.portfolio-hero .portfolio-split { align-items: center; }
-.portfolio-card, .portfolio-portrait {
-  min-width: 0; background: white; border: 1px solid var(--section-line);
-  border-radius: var(--section-radius); box-shadow: 0 6px 18px #1923340a;
-}
-.portfolio-card { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; padding: clamp(1rem, 2.5vw, 1.55rem); overflow-wrap: anywhere; }
-.portfolio-card h3 { font-size: clamp(1.1rem, 2vw, 1.35rem); }
-.portfolio-card .portfolio-label { color: var(--section-blue-dark); font-size: .87rem; font-weight: 700; }
-.portfolio-card a:last-child { margin-top: auto; }
-.portfolio-portrait { display: block; width: min(100%, 350px); height: auto; aspect-ratio: 1; object-fit: cover; justify-self: center; }
-.portfolio-actions, .portfolio-filters { display: flex; gap: .55rem; flex-wrap: wrap; }
-.portfolio-actions { margin-top: 1.25rem; }
-.portfolio-main .portfolio-button, .portfolio-main .portfolio-filters button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem .9rem;
-  border: 1px solid var(--section-blue); border-radius: .56rem; background: var(--section-blue);
-  color: white; font: 700 .95rem/1.3 system-ui,sans-serif; text-decoration: none;
-}
-.portfolio-main .portfolio-button:hover { background: var(--section-blue-dark); }
-.portfolio-main .portfolio-outline, .portfolio-main .portfolio-filters button {
-  background: white; color: var(--section-blue-dark); border-color: var(--section-line);
-}
-.portfolio-main .portfolio-outline:hover, .portfolio-main .portfolio-filters button:hover { background: var(--section-soft); }
-.portfolio-main .portfolio-filters button[aria-pressed=true] { color: white; background: var(--section-blue); border-color: var(--section-blue); }
-.portfolio-main .portfolio-link, #portfolio-footer a { color: var(--section-blue-dark); text-decoration: underline; text-underline-offset: .22em; }
-.portfolio-main .portfolio-link { font-weight: 700; }
-.portfolio-main :focus-visible, #portfolio-footer :focus-visible { outline: 3px solid var(--section-blue); outline-offset: 3px; }
-.portfolio-main .portfolio-filters { margin-bottom: .75rem; }
-.portfolio-main #results { margin-bottom: 1rem; }
-.portfolio-main .portfolio-list { list-style: disc; padding-left: 1.1rem; }
-.portfolio-main .portfolio-list li + li { margin-top: .35rem; }
-.portfolio-main .enquiry-form { align-self: stretch; border: 0; box-shadow: none; padding: 0; width: 100%; }
-.portfolio-main .enquiry-form .draft-fallback a { margin: 0; }
-.portfolio-main .enquiry-form label { font-size: .9rem; color: var(--section-ink); }
-.portfolio-main .enquiry-form input, .portfolio-main .enquiry-form textarea {
-  background: white; border: 1px solid var(--section-line); border-radius: .55rem; font: inherit;
-}
-.portfolio-main .enquiry-form .form-note { font-size: .85rem !important; }
-
-.portfolio-main .enquiry-form .button { background: var(--section-blue); border-color: var(--section-blue); }
-.portfolio-main .enquiry-form .button:hover { background: var(--section-blue-dark); }
-.portfolio-main [hidden] { display: none !important; }
-.portfolio-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 25; padding: .6rem 1rem; background: #fff; color: #192334; }
-.portfolio-skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
-.portfolio-main .portfolio-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#portfolio-footer { background: var(--section-ivory); border-top: 1px solid var(--section-line); font-size: 16px !important; }
-#portfolio-footer .portfolio-foot-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap: 1.5rem 2rem; padding-block: clamp(1.6rem,4vw,2.6rem); }
-#portfolio-footer h2 { font-size: 1rem; margin: 0 0 .5rem; }
-#portfolio-footer img { width: min(190px, 100%); height: auto; display: block; }
-#portfolio-footer .portfolio-foot-brand > p { margin-top: .45rem; max-width: 34ch; }
-#portfolio-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: inherit; margin: 0; padding: 0; font: inherit; }
-#portfolio-footer nav a, #portfolio-footer .portfolio-foot-contact a { padding: .15rem 0; line-height: 1.5; font-size: .95rem; font-weight: 600; letter-spacing: normal; }
-#portfolio-footer .portfolio-foot-contact { overflow-wrap: anywhere; }
-#portfolio-footer .portfolio-foot-contact a { display: block; }
-#portfolio-footer .portfolio-foot-bottom { border-top: 1px solid var(--section-line); padding-block: .85rem; font-size: .9rem; }
-.detail-main .detail-hero, .detail-main .case-body .panel { border-radius: var(--section-radius); }
-.detail-main .detail-hero { background: linear-gradient(128deg, #f7f9ff, var(--section-soft)); }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .portfolio-card { transition: border-color .18s, transform .18s; }
-  .portfolio-card:has(a):hover { transform: translateY(-2px); border-color: var(--section-blue); }
-}
-@media (max-width: 52rem) {
-  .portfolio-grid, #portfolio-footer .portfolio-foot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .portfolio-split { grid-template-columns: minmax(0,1fr); }
-}
-@media (max-width: 34rem) {
-  .portfolio-grid, #portfolio-footer .portfolio-foot-grid { grid-template-columns: minmax(0,1fr); }
-}
+def document(path, title, description, body, current, og_image='/assets/img/shoaib-ahmad-portrait-720.webp',
+             og_alt='Portrait of Shoaib Ahmad', ld=None, noindex=False):
+    url = SITE + ('' if path == 'index.html' else path)
+    data = ld or {'@context': 'https://schema.org', **person_ld()}
+    meta_index = ('<meta name="robots" content="noindex">' if noindex else
+                  f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">')
+    return f"""<!doctype html>
+<html lang="en" id="top">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(description)}">
+{meta_index}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shoaib Ahmad">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(description)}">
+<meta property="og:image" content="{SITE.rstrip('/')}{og_image}">
+<meta property="og:image:alt" content="{e(og_alt)}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#192334">
+<link rel="icon" href="/assets/favicon.svg?v={V}" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png?v={V}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={V}">
+<link rel="stylesheet" href="/assets/styles.css?v={V}">
+<script src="/assets/site.js?v={V}" defer></script>
+<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+{header(current)}
+<main id="main" tabindex="-1">
+{body}
+</main>
+{footer()}
+</body>
+</html>
 """
 
 
-def button(text, href, secondary=False):
-    modifier = ' portfolio-outline' if secondary else ''
-    return f'<a class="portfolio-button{modifier}" href="{href}">{escape(text)}</a>'
+# ---------------------------------------------------------------- pages
+def home():
+    facts = ('<ul class="hero-facts">'
+             f'<li>{icon("pin")}{e(PERSON["location"])}</li>'
+             f'<li>{icon("briefcase")}{e(PERSON["experience"])} experience</li>'
+             f'<li>{icon("folder")}{TOTAL} projects</li></ul>')
+    hero = ('<section class="hero"><div class="container hero-grid">'
+            '<div class="hero-text"><p class="eyebrow">Frontend · WordPress · Oracle APEX</p>'
+            '<h1>Shoaib Ahmad</h1>'
+            f'<p class="hero-role">{e(PERSON["role"])}</p>'
+            '<p class="lead">I build responsive WordPress websites, Oracle APEX business applications, and custom '
+            'frontend interfaces that help visitors and staff find what they need quickly.</p>'
+            f'<div class="actions">{btn("/projects.html", "View projects")}{btn("/contact.html", "Contact me", "secondary", "mail")}</div>'
+            f'{facts}</div>'
+            f'<div class="hero-media">{portrait(True)}</div></div></section>')
+    featured = section(''.join(feature_row(BY_N[n], i) for i, n in enumerate(FEATURED)), 'Featured work',
+                       'Selected projects', 'Client websites and business applications, with what each one does and what I built.',
+                       sid='work', link=(f'All {TOTAL} projects', '/projects.html'), cls='feature-list')
+    groups = ''
+    for i, (name, desc, keys) in enumerate(SKILL_GROUPS):
+        first = SKILLS[keys[0]]
+        links = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>' for k in keys)
+        groups += (f'<article class="card group-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(first["icon"])}</span>'
+                   f'<h3>{e(name)}</h3><p>{e(desc)}</p><ul class="link-chips" aria-label="{e(name)} skills">{links}</ul></article>')
+    skills = section(f'<div class="card-grid card-grid-4">{groups}</div>', 'What I work with', 'Skills',
+                     'Each skill links to a page with practical examples and related projects.', sid='skills-overview',
+                     tint=True, link=('All skills', '/skills.html'))
+    about = section(
+        '<div class="split">'
+        '<div class="prose" data-reveal><p>I’m a frontend and WordPress developer in Lahore, Pakistan, with more than three years of experience. '
+        'My work covers business websites, reusable UI components, dashboards, and Oracle APEX application screens.</p>'
+        '<p>I care about clean code, clear navigation, and layouts that work on every screen size, including bilingual English and Arabic content.</p>'
+        f'<div class="actions">{btn("/about.html", "More about me", "secondary")}{btn("/experience.html", "View experience", "ghost")}</div></div>'
+        '<dl class="facts card" data-reveal>'
+        f'<div><dt>{icon("pin")}Location</dt><dd>{e(PERSON["location"])}</dd></div>'
+        f'<div><dt>{icon("briefcase")}Experience</dt><dd>{e(PERSON["experience"])} in frontend, WordPress, and Oracle APEX</dd></div>'
+        f'<div><dt>{icon("cap")}Education</dt><dd>{e(PERSON["education"][0])}, {e(PERSON["education"][1])}</dd></div>'
+        f'<div><dt>{icon("globe")}Languages</dt><dd>{e(PERSON["languages"])}</dd></div></dl></div>',
+        'About me', 'About', sid='about')
+    process = section(process_steps(), 'How I work', 'Process', 'A simple, repeatable process for websites and applications.',
+                      sid='process', tint=True)
+    gh = ''
+    for i, n in enumerate(GITHUB_WORK):
+        p = BY_N[n]
+        gh += (f'<article class="card repo-card" data-reveal style="--i:{i}"><p class="card-kicker">{icon("github")}GitHub · {e(p["category"])}</p>'
+               f'<h3><a class="card-link" href="{project_url(n)}">{e(p["title"])}</a></h3><p>{e(p["summary"])}</p>'
+               f'{tags([t for t, _ in p["tech"]][:4])}'
+               f'<div class="card-actions"><span class="card-cta" aria-hidden="true">Case study{icon("arrow-right")}</span>'
+               f'{ext_link(p["repo"], "Source", "text-link card-extra")}</div></article>')
+    github = section(f'<div class="card-grid">{gh}</div>', 'Selected GitHub work', 'Open source',
+                     'Practice projects and guides with public source code.', sid='github',
+                     link=('GitHub profile', PERSON['github']))
+    contact = ('<section class="contact-band" id="contact" aria-labelledby="contact-title"><div class="container contact-grid">'
+               '<div><p class="eyebrow eyebrow-light">Contact</p><h2 id="contact-title">Let’s talk about your project</h2>'
+               '<p>Share your goals, timeline, and what you need visitors or users to do. The contact form prepares an email you can review before sending.</p>'
+               f'<div class="actions">{btn("/contact.html", "Go to contact form", "light")}</div></div>'
+               '<ul class="contact-list">'
+               f'<li><a href="mailto:{PERSON["email"]}"><span class="icon-tile">{icon("mail")}</span><span><strong>Email</strong>{e(PERSON["email"])}</span></a></li>'
+               f'<li><a href="{PERSON["phone_href"]}"><span class="icon-tile">{icon("phone")}</span><span><strong>Phone</strong>{e(PERSON["phone_display"])}</span></a></li>'
+               f'<li><a href="{PERSON["linkedin"]}" rel="me"><span class="icon-tile">{icon("linkedin")}</span><span><strong>LinkedIn</strong>Shoaib Ahmad</span></a></li>'
+               '</ul></div></section>')
+    body = hero + featured + skills + about + process + github + contact
+    ld = {'@context': 'https://schema.org', '@type': 'ProfilePage', '@id': SITE + '#profile', 'url': SITE,
+          'name': 'Shoaib Ahmad | Developer Portfolio', 'mainEntity': person_ld()}
+    return document('index.html', 'Shoaib Ahmad | WordPress, Frontend & Oracle APEX Developer',
+                    'Shoaib Ahmad is a WordPress, frontend, and Oracle APEX developer in Lahore, Pakistan. '
+                    'Explore responsive websites, business applications, and dashboards.', body, 'index', ld=ld)
 
 
-def section(title, content, intro='', tint=False, section_id=''):
-    modifier = ' portfolio-tint' if tint else ''
-    identity = f' id="{section_id}"' if section_id else ''
-    description = f'<p>{escape(intro)}</p>' if intro else ''
-    return (f'<section class="portfolio-band{modifier}"{identity}><div class="portfolio-wrap">'
-            f'<div class="portfolio-heading"><h2>{escape(title)}</h2>{description}</div>'
-            f'{content}</div></section>')
+def process_steps():
+    steps = ''.join(f'<li class="step" data-reveal style="--i:{i}"><span class="icon-tile">{icon(ic)}</span>'
+                    f'<p class="step-num">Step {i + 1}</p><h3>{e(t)}</h3><p>{e(d)}</p></li>'
+                    for i, (ic, t, d) in enumerate(PROCESS))
+    return f'<ol class="steps">{steps}</ol>'
 
 
-def card(title, description, label='', href='', link_text='View details'):
-    category = f'<p class="portfolio-label">{escape(label)}</p>' if label else ''
-    link = (f'<a class="portfolio-link" href="{href}">{escape(link_text)}'
-            f'<span class="portfolio-sr"> for {escape(title)}</span></a>') if href else ''
-    return f'<article class="portfolio-card">{category}<h3>{escape(title)}</h3><p>{escape(description)}</p>{link}</article>'
-
-
-def grid(cards):
-    return '<div class="portfolio-grid">' + ''.join(cards) + '</div>'
-
-
-def title_panel(title, summary, extra='', portrait=False, role=''):
-    role_html = f'<p class="portfolio-role">{escape(role)}</p>' if role else ''
-    text = f'<div><h1>{escape(title)}</h1>{role_html}<p>{escape(summary)}</p>{extra}</div>'
-    if portrait:
-        text = '<div class="portfolio-split">' + text + portrait_image('fetchpriority="high"') + '</div>'
-    return '<section class="portfolio-hero"><div class="portfolio-wrap">' + text + '</div></section>'
-
-
-def portrait_image(extra='loading="lazy"'):
-    return ('<img class="portfolio-portrait" src="/assets/shoaib-ahmad-portrait.webp?v=restored-v1" '
-            f'alt="Shoaib Ahmad wearing a black outfit" width="720" height="720" {extra}>')
-
-
-def project_cards(html):
-    cards = {}
-    for category, href, title in findall(
-        r'<article[^>]+data-category="([^"]+)"[^>]*>\s*<a href="(project-\d+\.html)"[^>]*>\s*<h[23]>(.*?)</h[23]>',
-        html, DOTALL,
-    ):
-        cards[href] = (unescape(title), unescape(category))
-    if not cards:
-        for category, title, href in findall(
-            r'<article class="portfolio-card" data-category="([^"]+)">.*?<h3>(.*?)</h3>.*?<a[^>]+href="/(project-\d+\.html)"',
-            html, DOTALL,
-        ):
-            cards[href] = (unescape(title), unescape(category))
-    if len(cards) != 15:
-        raise ValueError(f'Expected 15 project cards, found {len(cards)}')
-    return cards
-
-
-def project_description(filename):
-    html = read(filename)
-    found = search(r'<meta name="description" content="([^"]+)"|<meta content="([^"]+)" name="description"', html)
-    return unescape(next(value for value in found.groups() if value is not None))
-
-
-def project_card(filename, projects, filterable=False):
-    title, category = projects[filename]
-    html = card(title, project_description(filename), category, '/' + filename, 'View project')
-    if filterable:
-        html = html.replace('class="portfolio-card"', f'class="portfolio-card" data-category="{escape(category)}"', 1)
-    return html
-
-
-def contact_band():
-    return section('Have a project in mind?', button('Get in touch', '/contact.html'),
-                   'Tell me what you want to build and the outcome you need.', tint=True)
-
-
-def common_footer():
-    primary = ''.join(f'<a href="{href}">{name}</a>' for _, name, href in NAV_LINKS)
-    return (
-        '<footer id="portfolio-footer"><div class="portfolio-wrap">'
-        '<div class="portfolio-foot-grid"><div class="portfolio-foot-brand">'
-        '<a href="/" aria-label="Shoaib Ahmad home"><img src="/assets/logo.svg?v=cobalt-v1" alt="" width="190" height="46"></a>'
-        '<p>WordPress, frontend development, and Oracle APEX.</p></div>'
-        '<div><h2>Explore</h2><nav aria-label="Footer navigation">' + primary + '</nav></div>'
-        '<div class="portfolio-foot-contact"><h2>Get in touch</h2>'
-        '<a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib</a>'
-        '<a href="https://github.com/shoaibdev4">GitHub</a>'
-        '<a href="https://www.linkedin.com/in/shoaib-ahmad-b007b3178/">LinkedIn</a></div></div>'
-        '<p class="portfolio-foot-bottom">&copy; <span id="year">2026</span> Shoaib Ahmad</p></div></footer>'
-    )
-
-
-def redesign_sections():
-    write('assets/sections.css', SECTION_CSS.lstrip())
-    projects = project_cards(read('projects.html'))
-    intro_actions = ('<div class="portfolio-actions">' + button('Explore projects', '/projects.html')
-                     + button('Get in touch', '/contact.html', True) + '</div>')
-    skill_items = (
-        ('Frontend', 'Responsive interfaces using HTML, CSS, JavaScript, React, Bootstrap, and Tailwind CSS.', 'skill-frontend.html'),
-        ('WordPress', 'Elementor layouts and WordPress customization using PHP and CSS.', 'skill-wordpress.html'),
-        ('Oracle APEX', 'Data-driven dashboards, forms, and reports using SQL and PL/SQL.', 'skill-apex.html'),
-        ('Python', 'Data handling and application logic using Python, pandas, and scikit-learn.', 'skill-python.html'),
-        ('Django', 'Data-driven web applications with Django and SQLite.', 'skill-django.html'),
-        ('Power BI', 'Business intelligence reports and data visualization.', 'skill-powerbi.html'),
-    )
-    core_skills = tuple(card(title, description, href='/' + path, link_text='Explore skill')
-                        for title, description, path in skill_items)
-    shared_cta = contact_band()
-    work = grid(project_card(f'project-{number}.html', projects) for number in (4, 1, 5))
-    home = (
-        title_panel('Shoaib Ahmad', 'I build responsive WordPress websites, Oracle APEX dashboards, and custom frontend interfaces.',
-                    intro_actions, portrait=True, role='WordPress, frontend & Oracle APEX developer')
-        + section('Selected projects', work, 'Client websites and application interfaces.', section_id='work')
-        + section('What I build', grid(core_skills[:3]), tint=True, section_id='expertise')
-        + section('About my work', grid((
-            card('About me', 'I’m based in Lahore and have over three years of development experience.', href='/about.html', link_text='Read more'),
-            card('How I work', 'I map the user flow, build reusable layouts, and test navigation and responsive behavior.', href='/experience.html', link_text='See experience'),
-            card('GitHub projects', 'Explore practical APEX, CRUD, and frontend examples.', href='/projects.html', link_text='Browse projects'),
-        )))
-        + section('GitHub projects', grid(project_card(f'project-{number}.html', projects)
-                                         for number in (13, 14, 15)), tint=True)
-        + shared_cta
-    )
-    about = (
-        title_panel('About me', 'I’m Shoaib Ahmad, a frontend and WordPress developer based in Lahore, Pakistan.',
-                    intro_actions, portrait=True)
-        + section('What I bring to a project', grid((
-            card('Development experience', 'Over three years building responsive websites, dashboards, and interfaces with WordPress, JavaScript, and Oracle APEX.'),
-            card('How I approach the work', 'I use reusable components, clear navigation, and layouts shaped around the people using them.'),
-            card('Education', 'Bachelor of Computer Science, Virtual University of Pakistan.'),
-        ))) + shared_cta
-    )
-    skills = (
-        title_panel('Technical skills', 'The tools I use to build client websites, business applications, and data-driven interfaces.')
-        + section('Explore my skills', grid(core_skills))
-        + section('Tools and technologies', grid((
-            card('Frontend', 'HTML5, CSS3, SCSS, JavaScript, React, Bootstrap, Tailwind CSS, and jQuery.'),
-            card('Platforms and backend', 'WordPress, Elementor, PHP, Laravel, Oracle APEX, PL/SQL, Django, and Python.'),
-            card('Data and reporting', 'SQL, MySQL, SQLite, Chart.js, ECharts, Power BI, and Git.'),
-        )), tint=True) + shared_cta
-    )
-    experience = (
-        title_panel('Professional experience', 'More than three years creating responsive websites, dashboards, and application interfaces.')
-        + section('Frontend Developer / Software Engineer', grid((
-            card('Frontend development', 'Built responsive pages and reusable UI components with HTML, CSS, JavaScript, Bootstrap, and Tailwind CSS.'),
-            card('WordPress development', 'Built WordPress websites and customized Elementor page layouts and styling.'),
-            card('Oracle APEX development', 'Worked on forms, reports, dashboard cards, navigation, and search and filter interfaces.'),
-        )), 'Lahore, Pakistan.')
-        + section('Examples of my work', work, tint=True) + shared_cta
-    )
-    filters = ('<div class="portfolio-filters" role="group" aria-label="Project filters">' +
-               ''.join(f'<button type="button" data-filter="{category}" aria-pressed="{str(category == "All").lower()}">{category}</button>'
-                       for category in ('All', 'Enterprise UI', 'Web application', 'WordPress', 'Frontend'))
-               + f'</div><p id="results" aria-live="polite">{len(projects)} projects</p>')
-    archive = (title_panel('Project archive', 'Browse client websites, business applications, and GitHub projects.')
-               + section('All projects', filters + grid(project_card(name, projects, True) for name in projects))
-               + shared_cta)
-    form = search(r'<form class="enquiry-form".*?</form>', read('contact.html'), DOTALL)[0]
-    form = form.replace('class="button" type="submit"', 'class="portfolio-button" type="submit"')
-    contact_details = ('<div class="portfolio-card"><h3>Contact details</h3><p>Lahore, Pakistan</p>'
-                       '<a class="portfolio-link" href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a>'
-                       '<a class="portfolio-link" href="tel:+923446342205">Call +92 344 6342205</a></div>')
-    contact = (title_panel('Contact me', 'Tell me about your website, dashboard, or application project.')
-               + section('Tell me about your project',
-                         '<div class="portfolio-split"><div class="portfolio-card">' + form
-                         + '</div>' + contact_details + '</div>',
-                         'Prepare an email draft or contact me directly.'))
-    content = dict(index=home, about=about, skills=skills, experience=experience, projects=archive, contact=contact)
-    for path in sorted(DIST.glob('*.html')):
-        html = read(path.name)
-        if path.stem in content:
-            main = f'<main id="main" class="portfolio-main" tabindex="-1">{content[path.stem]}</main>'
-            html = sub(r'<main\b[^>]*>.*?</main>', lambda _: main, html, count=1, flags=DOTALL)
-        if path.stem == 'index':
-            html = sub(r'<style>.*?</style>\s*', '', html, count=1, flags=DOTALL)
-            html = sub(r'<script>\s*if \(\x27IntersectionObserver\x27.*?</script>\s*', '', html, count=1, flags=DOTALL)
-            html = html.replace('<a class="skip" href="#main">', '<a class="portfolio-skip" href="#main">')
-        html = sub(r'<link rel="stylesheet" href="/assets/sections.css[^"]*">\s*', '', html)
-        html = html.replace('</head>', '<link rel="stylesheet" href="/assets/sections.css?v=1">\n</head>', 1)
-        footer = common_footer()
-        if '<footer' in html:
-            html = sub(r'<footer\b[^>]*>.*?</footer>', lambda _: footer, html, count=1, flags=DOTALL)
-        else:
-            html = html.replace('</body>', footer + '</body>', 1)
-        write(path.name, html)
-
-
-def main():
-    write('assets/site-theme.css', apply_cobalt(use_palette(INNER_CSS.lstrip() + INNER_REFRESH_CSS)))
-    new_logo = apply_cobalt(use_palette(read('assets/logo.svg').replace('#2563eb', '#277d2e')))
-    write('assets/logo.svg', new_logo)
-    write('assets/favicon.svg', branded_favicon(new_logo))
-    write('assets/navigation.css', NAV_CSS.lstrip())
-    write('assets/navigation.js', NAV_JS.lstrip())
-    logo = '<img class="portfolio-logo" src="assets/logo.svg?v=emerald-v1" alt="Shoaib Ahmad — Frontend &amp; WordPress" width="190" height="46">'
-    home = read('index.html').replace('<span aria-hidden="true">SA</span> Shoaib Ahmad', logo)
-    footer_brand = '<div class="footer-brand">' + logo + '<p>&copy; 2026 Shoaib Ahmad</p></div>'
-    home = sub(r'(?:<div class="footer-brand"><img[^>]+>)+<p>&copy; 2026 Shoaib Ahmad</p>(?:</div>)+',
-               lambda _: footer_brand, home, count=1)
-    if 'class="footer-brand"' not in home:
-        home = home.replace('<p>&copy; 2026 Shoaib Ahmad</p>', footer_brand, 1)
-    home = sub(r"const menu = document.querySelector\('\.menu'\);.*?(?=if \('IntersectionObserver')",
-               '', home, count=1, flags=DOTALL)
-    portrait = Path(__file__).with_name('portrait.webp.base64')
-    portrait_url = 'assets/shoaib-ahmad-portrait.webp?v=restored-v1'
-    old_portrait_url = 'assets/shoaib-ahmad-canva.webp'
-    if portrait.exists():
-        (DIST / portrait_url.split('?')[0]).write_bytes(b64decode(portrait.read_text(encoding='ascii')))
-        home = home.replace(SITE + 'assets/workspace-3d.webp', SITE + portrait_url)
-        home = home.replace(old_portrait_url, portrait_url.split('?')[0])
-        home = home.replace(f'src="{portrait_url.split("?")[0]}"', f'src="{portrait_url}"')
-        home = home.replace('width="350" height="350" fetchpriority', 'width="720" height="720" fetchpriority')
-        home = home.replace('width="1024" height="1024" fetchpriority', 'width="720" height="720" fetchpriority')
-        home = home.replace(
-            'class="hero-image" src="assets/workspace-3d.webp" alt="" width="768" height="512"',
-            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="720" height="720"'
-        )
-    if '<!-- expanded-home -->' not in home:
-        home = home.replace('  </style>', HOME_CSS + '  </style>', 1)
-        cta = '    <section class="section" aria-labelledby="contact-title">'
-        home = home.replace(cta, HOME_SECTIONS + '\n' + cta, 1)
-        home = home.replace('Visa consultancy website</h3>', 'AD-WISE Study Visa Consultancy</h3>')
-        home = home.replace('for the visa consultancy website', 'for AD-WISE Study Visa Consultancy')
-        view = '<a class="text-link" href="https://github.com/shoaibdev4/hide-region-width-dynamic-action">View GitHub tutorial <span aria-hidden="true">↗</span></a>'
-        featured = '<p class="category">WordPress · Elementor</p>\n            <h3>Oman Society of Engineers</h3>\n            <p>A bilingual directory of professional bodies with profile cards and expandable biographies.</p>\n            <a class="text-link" href="project-12.html">Case study <span class="sr-only">for Oman Society of Engineers</span> <span aria-hidden="true">↗</span></a>'
-        home = sub(r'<p class="category">GitHub · Oracle APEX</p>.*?' + regex_escape(view), lambda _: featured, home, count=1, flags=DOTALL)
-    write('index.html', unify_page(use_palette(refresh_home(home)), 'index'))
-
-    for path in sorted(DIST.glob('*.html')):
-        if path.stem in ('index', '404'):
-            continue
-        html = inner_theme(read(path.name), path.stem)
-        html = html.replace('<span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad', logo)
-        if path.stem in ('projects', 'project-9'):
-            html = sub(r'(?<!Helpknx — )Job Application Platform', 'Helpknx — Job Application Platform', html)
-        if path.stem in ('projects', 'project-5'):
-            html = html.replace('Visa Consultancy Website', 'AD-WISE Study Visa Consultancy')
-        if path.stem == 'about' and portrait.exists():
-            html = html.replace(old_portrait_url, portrait_url).replace('width="350" height="350"', 'width="720" height="720"')
-            html = sub(
-                r'<img alt="[^"]+" class="about-visual"[^>]+/>',
-                f'<img class="about-visual profile-photo" alt="Shoaib Ahmad wearing a black outfit" src="{portrait_url}" width="350" height="350">',
-                html, count=1,
-            )
-        if path.stem == 'project-4':
-            html = add_live_link(html, 'https://zahidamedicalcomplex.com/')
-        if path.stem == 'project-5':
-            html = add_live_link(html, 'https://adwiseconsultant.com/')
-        if path.stem == 'projects':
-            html = add_listings(html)
-        if path.stem == 'contact':
-            html = sub(r'<section class="cta cta-white">.*?</section>', '', html, count=1, flags=DOTALL)
-            if 'id="contact-compose"' not in html:
-                form = search(r'<form class="enquiry-form".*?</form>', read('project-1.html'), DOTALL)[0]
-                form = sub(r'data-topic="[^"]+"', 'data-topic="Portfolio enquiry"', form, count=1)
-                section = ('<section class="contact-compose" id="contact-compose" aria-labelledby="contact-compose-title">'
-                           '<h2 id="contact-compose-title">Tell me about your project</h2>'
-                           '<p>Prepare a draft to review and send from your email app.</p>' + form + '</section>')
-                html = html.replace('</main>', section + '</main>', 1)
-        write(path.name, unify_page(use_palette(repair_page(html, path.stem)), path.stem))
-
-    base = read('projects.html')
-    for project in PROJECTS:
-        name = f'project-{project[0]}'
-        write(f'{name}.html', unify_page(use_palette(repair_page(case_page(project, base), name)), name))
-
-    write('404.html', unify_page(f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Page not found | Shoaib Ahmad</title>
-<link rel="stylesheet" href="/assets/styles.css?v=portfolio-v2">
-<link rel="stylesheet" href="/assets/site-theme.css?v=4">
-</head><body><main class="max-w-7xl mx-auto px-6" id="main">
-<section class="page-heading"><h1>Page not found</h1><p class="muted mt-6">The address may have changed.</p>
-<div class="detail-actions mt-6"><a class="button" href="/">Back to homepage</a><a class="button secondary" href="/projects.html">Browse projects</a></div>
-</section></main></body></html>
-""", '404'))
-    update_sitemap()
-    app = read('assets/app.js')
-    if 'Portfolio mobile navigation' not in app:
-        app += """
-// Portfolio mobile navigation
-menu?.addEventListener('click', () => {
-  menu.textContent = menu.getAttribute('aria-expanded') === 'true' ? 'Close menu' : 'Menu';
-});
-menu?.closest('header').addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
-    menu.click();
-    menu.focus();
-  }
-});
-
-if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('inner-reveal');
-        observer.unobserve(entry.target);
-      }
+def about_page():
+    hero = page_hero('About me',
+                     'I’m Shoaib Ahmad, a frontend and WordPress developer in Lahore, Pakistan, with 3+ years of experience '
+                     'building responsive websites, dashboards, and web application interfaces.',
+                     [('About', '')], 'About',
+                     actions=btn('/projects.html', 'View projects') + btn('/contact.html', 'Contact me', 'secondary', 'mail'),
+                     extra='<p>I work across frontend development, WordPress, and Oracle APEX, turning requirements into clear, mobile-friendly experiences.</p>',
+                     media=f'<div class="hero-media">{portrait(True, "(min-width: 64rem) 24rem, (min-width: 40rem) 20rem, 82vw")}</div>')
+    areas = ''
+    blurbs = {
+        'frontend': ('Responsive pages and reusable components with HTML, CSS, JavaScript, Bootstrap, and Tailwind CSS.', 8),
+        'wordpress': ('Business websites built with Elementor and custom CSS, from healthcare to consultancy and bookings.', 4),
+        'apex': ('Oracle APEX forms, interactive reports, dashboards, and search screens built on SQL and PL/SQL.', 1),
     }
-  }, { threshold: 0.1 });
-  document.querySelectorAll('main .panel, main .compact-project, main .detail-section').forEach(element => observer.observe(element));
-}
-"""
-    write('assets/app.js', repair_interactions(app))
-    redesign_sections()
+    for i, (key, (text, n)) in enumerate(blurbs.items()):
+        s = SKILLS[key]
+        areas += (f'<article class="card area-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(s["icon"])}</span>'
+                  f'<h3>{e(s["page"])}</h3><p>{e(text)}</p>'
+                  f'<p class="small">Example: <a href="{project_url(n)}">{e(BY_N[n]["title"])}</a></p>'
+                  f'<a class="text-link" href="{skill_url(key)}">About my {e(s["title"])} work{icon("arrow-right")}</a></article>')
+    principles = [
+        ('code', 'Clean, readable code', 'Code that is easy to maintain and hand over.'),
+        ('grid', 'Reusable components', 'Sections and components that keep pages consistent.'),
+        ('layout', 'Clear navigation', 'Visitors should always know where they are and what to do next.'),
+        ('check-circle', 'Responsive by default', 'Layouts are checked on phones, tablets, and desktops before launch.'),
+    ]
+    approach = '<div class="card-grid card-grid-4">' + ''.join(
+        f'<article class="card mini-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(ic)}</span><h3>{e(t)}</h3><p>{e(d)}</p></article>'
+        for i, (ic, t, d) in enumerate(principles)) + '</div>'
+    details = ('<dl class="facts facts-grid">'
+               f'<div class="card"><dt>{icon("cap")}Education</dt><dd>{e(PERSON["education"][0])}<br>{e(PERSON["education"][1])}</dd></div>'
+               f'<div class="card"><dt>{icon("globe")}Languages</dt><dd>{e(PERSON["languages"])}</dd></div>'
+               f'<div class="card"><dt>{icon("pin")}Location</dt><dd>{e(PERSON["location"])}</dd></div>'
+               f'<div class="card"><dt>{icon("user")}Beyond the code</dt><dd>Web development, user interface design, reading, and continuous learning.</dd></div></dl>')
+    body = (hero + section(f'<div class="card-grid">{areas}</div>', 'What I work on', 'Focus areas',
+                           'Three areas, one goal: interfaces people can use without thinking twice.')
+            + section(approach, 'How I approach projects', 'Approach', tint=True)
+            + section(details, 'Background', 'Details')
+            + section(project_grid(FEATURED), 'Work I’m proud of', 'Projects', link=('All projects', '/projects.html'), tint=True)
+            + cta_band())
+    return document('about.html', 'About Shoaib Ahmad | Frontend & WordPress Developer',
+                    'Shoaib Ahmad is a frontend, WordPress, and Oracle APEX developer in Lahore, Pakistan. '
+                    'Learn about his experience, education, and approach to projects.', body, 'about')
+
+
+def skills_page():
+    hero = page_hero('Skills', 'The tools I use to build business websites, database-driven applications, and responsive interfaces. '
+                     'Each skill page explains what the technology is for and shows related work.', [('Skills', '')], 'Skills',
+                     extra='<ul class="evidence-key" aria-label="Evidence labels">'
+                           '<li><span class="badge">In N projects</span> Used in work shown on this site</li>'
+                           '<li><span class="badge badge-muted">Listed on CV</span> On my CV; no public project yet</li></ul>')
+    groups = ''
+    for gi, (name, desc, keys) in enumerate(SKILL_GROUPS):
+        cards = ''.join(skill_card(k, i) for i, k in enumerate(keys))
+        groups += section(f'<div class="card-grid">{cards}</div>', name, None, desc, tint=gi % 2 == 1)
+    other = section(tags(OTHER_TOOLS, 'Other tools') +
+                    '<p class="small note-text">These appear on my CV and in the projects above. Skill levels are described through examples rather than percentages or ratings.</p>',
+                    'Also in my toolkit', 'Tools', sid='toolkit')
+    return document('skills.html', 'Skills | Shoaib Ahmad — WordPress, Oracle APEX, PHP & Frontend',
+                    'WordPress, Oracle APEX, frontend development, Tailwind CSS, Bootstrap, PHP, Laravel, Power BI, Python, '
+                    'and Django: what each is used for and related projects by Shoaib Ahmad.',
+                    hero + groups + other + cta_band(), 'skills')
+
+
+def lov_demo():
+    return ('<div class="demo card" data-lov-demo>'
+            '<div class="demo-head"><span class="badge badge-muted">Illustrative example</span>'
+            '<p class="small">Sample data from Oracle’s classic EMP and DEPT demo tables, recreated in plain JavaScript. Not a client application.</p></div>'
+            '<div class="demo-grid"><div>'
+            '<label for="P10_DEPT_ID">Department <span class="small">(Page Item P10_DEPT_ID, LOV)</span></label>'
+            '<select id="P10_DEPT_ID"><option value="10">Accounting</option><option value="20" selected>Research</option><option value="30">Sales</option></select>'
+            '<p class="small">Session State: <code data-lov-state>P10_DEPT_ID = 20</code></p>'
+            '<pre tabindex="0"><code>-- LOV query (display value, return value)\nselect dname d, deptno r\n  from dept\n order by 1\n\n-- Employees report region\nselect ename, job\n  from emp\n where deptno = :P10_DEPT_ID</code></pre>'
+            '<p class="small">In APEX, a Dynamic Action on <em>Change</em> of P10_DEPT_ID refreshes the report, with P10_DEPT_ID listed in “Page Items to Submit” so the new value reaches Session State.</p>'
+            '</div><div><p class="demo-summary" data-lov-summary aria-live="polite">4 employees in Research</p>'
+            '<div class="table-wrap"><table><caption class="sr-only">Employees in the selected department</caption>'
+            '<thead><tr><th scope="col">Employee</th><th scope="col">Job</th></tr></thead><tbody data-lov-rows>'
+            '<tr><td>JONES</td><td>Manager</td></tr><tr><td>SCOTT</td><td>Analyst</td></tr><tr><td>ADAMS</td><td>Clerk</td></tr><tr><td>FORD</td><td>Analyst</td></tr>'
+            '</tbody></table></div></div></div></div>')
+
+
+def skill_page(key):
+    s = SKILLS[key]
+    projects = s['projects']
+    actions = ''
+    if projects:
+        actions += btn('#related-projects', 'See related work', 'primary', 'arrow-right')
+    actions += btn('/contact.html', 'Discuss a project', 'secondary', 'mail')
+    honesty = f'<p class="callout">{icon("check-circle")}<span>{e(s["honesty"])}</span></p>' if s.get('honesty') else ''
+    n_proj = len(projects)
+    work = ('No public project yet' if not n_proj else
+            f'{n_proj} related project{"s" if n_proj != 1 else ""}' + (' (other tools)' if s['evidence'] == 'cv' else ''))
+    aside = ('<aside class="card hero-aside" aria-label="Quick facts"><dl>'
+             f'<div><dt>Evidence</dt><dd><span class="{"badge badge-muted" if s["evidence"] == "cv" else "badge"}">{e(evidence_label(key))}</span></dd></div>'
+             f'<div><dt>Work shown</dt><dd>{e(work)}</dd></div>'
+             f'<div><dt>Main tools</dt><dd>{e(", ".join(s["tools"][:4]))}</dd></div>'
+             f'<div><dt>Area</dt><dd>{e(s["group"])}</dd></div></dl></aside>')
+    hero = page_hero(s['page'], s['lead'], [('Skills', '/skills.html'), (s['title'], '')], s['group'],
+                     actions=actions, extra=honesty, icon_name=s['icon'], media=aside)
+    demonstrated_title = 'Related work' if s['evidence'] == 'cv' else 'Demonstrated in my work'
+    overview = ('<div class="card-grid card-grid-3">'
+                f'<article class="card" data-reveal><h3>What it’s used for</h3>{check_list(s["used_for"])}</article>'
+                f'<article class="card card-accent" data-reveal style="--i:1"><h3>{demonstrated_title}</h3>{check_list(s["demonstrated"])}</article>'
+                f'<article class="card" data-reveal style="--i:2"><h3>What I can build for you</h3>'
+                f'<p class="small">Services I offer, separate from the evidence above.</p>{check_list(s["capabilities"])}</article></div>')
+    body = hero + section(overview, f'{s["title"]} at a glance', 'Overview', sid='overview')
+    if s.get('topics'):
+        cards = ''.join(f'<article class="card topic-card" data-reveal style="--i:{i % 6}"><h3>{e(t)}</h3><p>{e(d)}</p></article>'
+                        for i, (t, d) in enumerate(s['topics']))
+        note = f'<p class="callout">{icon("check-circle")}<span>{e(s["topics_note"])}</span></p>' if s.get('topics_note') else ''
+        body += section(f'<div class="card-grid">{cards}</div>{note}', s['topics_title'], 'In practice', s.get('topics_intro'),
+                        sid='topics', tint=True)
+    if s.get('example') == 'apex':
+        body += section(lov_demo(), 'Example: filter employees by department', 'Try it',
+                        'Selecting a department updates a Page Item, stores it in Session State, and filters the report.', sid='example')
+    if s.get('code'):
+        caption, code = s['code']
+        body += section(f'<figure class="code-figure" data-reveal><figcaption>{e(caption)}</figcaption><pre tabindex="0"><code>{e(code)}</code></pre></figure>',
+                        'Example', 'Code', sid='example')
+    extra = f'<p class="note-text">{e(s["also"])}</p>' if s.get('also') else ''
+    related_skills = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>' for k in s['related'])
+    body += section(tags(s['tools'], 'Tools') + extra +
+                    f'<p class="small related-label">Related skills</p><ul class="link-chips">{related_skills}</ul>',
+                    'Tools and related skills', 'Toolkit', sid='tools')
+    if projects:
+        title = {'cv': 'Related work in other tools', 'projects': 'Related projects'}.get(s['evidence'], 'Related projects')
+        if key == 'laravel':
+            title = 'Related PHP work (not Laravel)'
+        body += section(project_grid(projects), title, 'Projects', sid='related-projects', tint=True)
+    body += cta_band(f'Need help with {s["title"]}?')
+    return document(f'skill-{key}.html', f'{s["page"]} | Shoaib Ahmad',
+                    f'{s["lead"].split(". ")[0]}. What Shoaib Ahmad builds with {s["title"]}, with practical examples and related projects.',
+                    body, 'skill')
+
+
+def experience_page():
+    hero = page_hero('Experience', '3+ years building responsive websites, WordPress sites, and Oracle APEX application screens.',
+                     [('Experience', '')], 'Experience',
+                     actions=btn('/projects.html', 'See the projects') + btn('/contact.html', 'Contact me', 'secondary', 'mail'))
+    role = ('<article class="card role-card" data-reveal><span class="icon-tile icon-tile-lg">' + icon('briefcase') + '</span>'
+            '<div><h3>Frontend Developer / Software Engineer</h3>'
+            f'<p class="role-meta">{icon("pin")}{e(PERSON["location"])}</p>'
+            '<p>Developed responsive web pages, reusable UI components, Oracle APEX dashboards, and WordPress websites using modern frontend technologies.</p></div></article>')
+    areas = ''
+    for i, a in enumerate(EXPERIENCE_AREAS):
+        links = ''.join(f'<li><a href="{project_url(n)}">{e(BY_N[n]["title"])}</a></li>' for n in a['projects'])
+        areas += (f'<article class="card exp-card" data-reveal style="--i:{i}"><div class="exp-head"><span class="icon-tile">{icon(a["icon"])}</span>'
+                  f'<h3>{e(a["title"])}</h3></div>{check_list(a["points"])}'
+                  f'<p class="small related-label">Tools</p>{tags(a["tools"])}'
+                  f'<p class="small related-label">Relevant projects</p><ul class="plain-links">{links}</ul>'
+                  f'<a class="text-link" href="{skill_url(a["skill"])}">Skill details{icon("arrow-right")}</a></article>')
+    counts = ''.join(
+        f'<div class="stat card" data-reveal style="--i:{i}"><span class="stat-num">{sum(p["category"] == c for p in PROJECTS)}</span>'
+        f'<span class="stat-label">{icon(CATEGORY_ICON[c])}{e(c)}</span></div>' for i, c in enumerate(CATEGORIES))
+    edu = (f'<article class="card role-card" data-reveal><span class="icon-tile icon-tile-lg">{icon("cap")}</span>'
+           f'<div><h3>{e(PERSON["education"][0])}</h3><p class="role-meta">{e(PERSON["education"][1])}</p></div></article>')
+    body = (hero + section(role, 'Current role', 'Role', sid='role')
+            + section(f'<div class="card-grid card-grid-3">{areas}</div>', 'Type of work', 'Responsibilities',
+                      'What I did, the tools I used, and where to see the results.', sid='work-types', tint=True)
+            + section(f'<div class="stats">{counts}</div>', 'Projects by type', 'Portfolio',
+                      f'{TOTAL} projects across client websites, business applications, and GitHub work.', sid='by-type',
+                      link=('Browse all projects', '/projects.html'))
+            + section(edu, 'Education', 'Education', sid='education', tint=True)
+            + cta_band())
+    return document('experience.html', 'Experience | Shoaib Ahmad — Frontend, WordPress & Oracle APEX',
+                    'Shoaib Ahmad’s experience as a frontend developer and software engineer: responsive interfaces, '
+                    'WordPress websites, and Oracle APEX dashboards, with tools and related projects.', body, 'experience')
+
+
+def projects_page():
+    hero = page_hero('Projects', 'Client websites, business applications, and GitHub projects. Filter by category, then open a project '
+                     'to see what it does, what I built, and the technologies involved.', [('Projects', '')], 'Portfolio')
+    filters = ('<div class="filters" data-filters hidden><p class="filters-label" id="filter-label">'
+               + icon('filter') + 'Filter by category</p><div class="filter-buttons" role="group" aria-labelledby="filter-label">'
+               + ''.join(f'<button type="button" class="filter-btn" data-filter="{c}" aria-pressed="{"true" if c == "All" else "false"}">'
+                         f'{c}<span class="filter-count">{TOTAL if c == "All" else sum(p["category"] == c for p in PROJECTS)}</span></button>'
+                         for c in ('All',) + CATEGORIES)
+               + f'</div></div><p class="results" data-project-count role="status">Showing {TOTAL} of {TOTAL} projects (all categories)</p>')
+    grid = project_grid([p['n'] for p in PROJECTS], filterable=True)
+    empty = '<p class="empty" data-filter-empty hidden>No projects in this category.</p>'
+    body = hero + section(filters + grid + empty, 'All projects', sid='all-projects') + cta_band()
+    return document('projects.html', 'Projects | Shoaib Ahmad — WordPress, Oracle APEX & Frontend Work',
+                    f'Explore {TOTAL} projects by Shoaib Ahmad: WordPress websites, Oracle APEX dashboards, '
+                    'web applications, and frontend interfaces.', body, 'projects')
+
+
+def project_page(p):
+    n = p['n']
+    prev_p = BY_N[n - 1 if n > 1 else TOTAL]
+    next_p = BY_N[n + 1 if n < TOTAL else 1]
+    actions = ''
+    if p.get('live'):
+        actions += ext_link(p['live'], 'Visit live website', 'btn btn-primary')
+    if p.get('repo'):
+        actions += ext_link(p['repo'], 'View source on GitHub', 'btn btn-primary')
+    actions += btn('/contact.html', 'Discuss a similar project', 'secondary', 'mail')
+    shots = p.get('shots', [])
+    media = '' if shots else f'<div class="hero-illustration">{project_media(p, "")}</div>'
+    hero = page_hero(p['title'], p['summary'], [('Projects', '/projects.html'), (p['title'], '')],
+                     f'{p["category"]} · Project {n:02d} of {TOTAL}', actions=actions,
+                     extra=tags([t for t, _ in p['tech']]), icon_name=CATEGORY_ICON[p['category']], media=media)
+    body = hero
+    if shots:
+        source = p.get('shot_source', CAPTURED)
+        key, alt = shots[0]
+        body += (f'<section class="section section-tight" aria-label="Project screenshot"><div class="container">'
+                 f'<figure class="shot" data-reveal><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>'
+                 f'{img(key, alt, "(min-width: 76rem) 72rem, 96vw", eager=True)}'
+                 f'<figcaption>{e(alt)} {e(source)}</figcaption></figure></div></section>')
+    links = []
+    if p.get('live'):
+        links.append(f'<a href="{e(p["live"])}" target="_blank" rel="noopener">Live website<span class="sr-only"> (opens in a new tab)</span></a>')
+    if p.get('repo'):
+        links.append(f'<a href="{e(p["repo"])}" target="_blank" rel="noopener">GitHub repository<span class="sr-only"> (opens in a new tab)</span></a>')
+    link_dd = ' · '.join(links) if links else 'Not public'
+    glance = ('<aside class="card glance" data-reveal aria-labelledby="glance-title"><h3 id="glance-title">At a glance</h3><dl>'
+              f'<div><dt>Category</dt><dd>{e(p["category"])}</dd></div>'
+              f'<div><dt>Technologies</dt><dd>{e(", ".join(t for t, _ in p["tech"]))}</dd></div>'
+              f'<div><dt>Focus</dt><dd>{e(p["focus"])}</dd></div>'
+              f'<div><dt>Links</dt><dd>{link_dd}</dd></div></dl>'
+              + (f'<p class="small">{e(p["note"])}</p>' if p.get('note') else '') + '</aside>')
+    overview = ('<div class="split split-wide"><div class="prose" data-reveal>'
+                f'<h3>Purpose</h3><p>{e(p["purpose"])}</p>'
+                f'<h3>What I worked on</h3>{check_list(p["role"])}</div>{glance}</div>')
+    body += section(overview, 'Overview', 'The project', sid='overview')
+    feats = '<ul class="feature-chips">' + ''.join(f'<li>{icon("check")}{e(f)}</li>' for f in p['features']) + '</ul>'
+    rows = ''.join(f'<tr><th scope="row">{e(t)}</th><td>{e(u)}</td></tr>' for t, u in p['tech'])
+    table = ('<div class="table-wrap" data-reveal><table><caption class="sr-only">Technologies and how they were used</caption>'
+             '<thead><tr><th scope="col">Technology</th><th scope="col">How it was used</th></tr></thead>'
+             f'<tbody>{rows}</tbody></table></div>')
+    body += section('<div class="split"><div data-reveal><h3 class="sub-title">Key features</h3>' + feats + '</div>'
+                    f'<div><h3 class="sub-title">Technologies</h3>{table}</div></div>', 'Features and technology', 'Details',
+                    sid='details', tint=True)
+    if len(shots) > 1:
+        figs = ''.join(f'<figure class="shot" data-reveal>{img(k, a, "(min-width: 64rem) 34rem, 96vw")}'
+                       f'<figcaption>{e(a)}</figcaption></figure>' for k, a in shots[1:])
+        body += section(f'<div class="shots">{figs}</div><p class="small">{e(p.get("shot_source", CAPTURED))}</p>',
+                        'More screenshots', 'Gallery', sid='gallery')
+    skill_links = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>' for k in p['skills'])
+    body += section(f'<ul class="link-chips">{skill_links}</ul>', 'Related skills', 'Skills', sid='related-skills')
+    body += ('<nav class="pager container" aria-label="Project navigation">'
+             f'<a class="pager-link" href="{project_url(prev_p["n"])}" rel="prev">{icon("arrow-left")}<span><small>Previous project</small>{e(prev_p["title"])}</span></a>'
+             f'<a class="pager-all" href="/projects.html">{icon("grid")}All projects</a>'
+             f'<a class="pager-link pager-next" href="{project_url(next_p["n"])}" rel="next"><span><small>Next project</small>{e(next_p["title"])}</span>{icon("arrow-right")}</a>'
+             '</nav>')
+    body += cta_band('Want something similar?')
+    og = ('/assets/img/' + IMAGES[shots[0][0]]['srcset'][-1][1]) if shots else '/assets/img/shoaib-ahmad-portrait-720.webp'
+    og_alt = shots[0][1] if shots else 'Portrait of Shoaib Ahmad'
+    return document(f'project-{n}.html', f'{p["title"]} | Shoaib Ahmad', p['summary'], body, 'project', og, og_alt)
+
+
+def contact_page():
+    hero = page_hero('Contact me', 'Tell me about your website, WordPress, or Oracle APEX project, or contact me directly by email or phone.',
+                     [('Contact', '')], 'Contact')
+    topics = ['Website or WordPress', 'Oracle APEX application', 'Frontend or UI work', 'Job opportunity', 'Something else']
+    form = (f'<form class="card form" data-draft-form data-address="{PERSON["email"]}" method="post" aria-labelledby="form-title" novalidate>'
+            '<h2 id="form-title">Send a message</h2>'
+            f'<p class="callout">{icon("mail")}<span><strong>This form opens your email app.</strong> It prepares a draft addressed to me. '
+            'Nothing is sent until you press send in your email app.</span></p>'
+            '<fieldset disabled><legend class="sr-only">Your message</legend>'
+            '<div class="field-row"><div class="field"><label for="name">Your name <span class="req">(required)</span></label>'
+            '<input id="name" name="name" autocomplete="name" maxlength="100" required></div>'
+            '<div class="field"><label for="email">Email address <span class="req">(required)</span></label>'
+            '<input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint">'
+            '<p class="hint" id="email-hint">So I can reply to you.</p></div></div>'
+            '<div class="field"><label for="topic">Topic</label><select id="topic" name="topic">'
+            + ''.join(f'<option>{e(t)}</option>' for t in topics) + '</select></div>'
+            '<div class="field"><label for="message">Project details <span class="req">(required)</span></label>'
+            '<textarea id="message" name="message" rows="6" minlength="10" maxlength="3000" required aria-describedby="message-hint"></textarea>'
+            '<p class="hint" id="message-hint">What you want to build, your timeline, and any links. At least 10 characters.</p></div>'
+            f'<button class="btn btn-primary" type="submit">{icon("send")}Open email draft</button>'
+            '<p class="form-status" data-draft-status role="status" aria-live="polite"></p></fieldset>'
+            f'<noscript><p class="callout"><span>The draft form needs JavaScript. Please email <a href="mailto:{PERSON["email"]}">{PERSON["email"]}</a> directly.</span></p></noscript>'
+            f'<p class="small">Prefer not to use the form? <a href="mailto:{PERSON["email"]}">Email me directly</a>.</p></form>')
+    cards = [
+        ('mail', 'Email', PERSON['email'], f'mailto:{PERSON["email"]}', False),
+        ('phone', 'Phone', PERSON['phone_display'], PERSON['phone_href'], False),
+        ('github', 'GitHub', 'github.com/shoaibdev4', PERSON['github'], True),
+        ('linkedin', 'LinkedIn', 'Shoaib Ahmad', PERSON['linkedin'], True),
+    ]
+    items = ''.join(
+        f'<li><a class="card contact-card" href="{e(h)}"' + (' target="_blank" rel="noopener me"' if ext else '') + '>'
+        f'<span class="icon-tile">{icon(ic)}</span><span><strong>{e(t)}</strong>{e(v)}</span>'
+        + ('<span class="sr-only"> (opens in a new tab)</span>' if ext else '') + '</a></li>' for ic, t, v, h, ext in cards)
+    aside = (f'<aside class="contact-aside" aria-labelledby="direct-title"><h2 id="direct-title" class="sub-title">Contact directly</h2>'
+             f'<ul class="contact-cards">{items}</ul>'
+             f'<div class="card"><h3 class="sub-title">{icon("pin")}Based in {e(PERSON["location"])}</h3>'
+             '<p class="small">Helpful to include:</p>'
+             + check_list(['What the site or app should do', 'Pages or screens you need', 'Your timeline', 'Links to examples you like'])
+             + '</div></aside>')
+    body = hero + section(f'<div class="contact-layout">{form}{aside}</div>', None, sid='contact-form')
+    return document('contact.html', 'Contact Shoaib Ahmad | WordPress, Frontend & Oracle APEX Developer',
+                    'Contact Shoaib Ahmad about a WordPress website, an Oracle APEX application, or frontend work. '
+                    'Email, phone, GitHub, and LinkedIn.', body, 'contact')
+
+
+def not_found_page():
+    body = ('<section class="page-hero not-found"><div class="container">'
+            '<p class="big-code" aria-hidden="true">404</p><p class="eyebrow">Error 404</p><h1>Page not found</h1>'
+            '<p class="lead">The page you’re looking for doesn’t exist or may have moved.</p>'
+            f'<div class="actions">{btn("/", "Back to home", "primary", "home")}{btn("/projects.html", "Browse projects", "secondary")}</div>'
+            '<ul class="link-chips">'
+            + ''.join(f'<li><a href="{h}">{t}</a></li>' for _, t, h in NAV[1:]) + '</ul></div></section>')
+    return document('404.html', 'Page not found | Shoaib Ahmad', 'This page could not be found.', body, '404', noindex=True)
+
+
+# ---------------------------------------------------------------- build
+def write(name, text):
+    path = DIST / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8', newline='\n')
+
+
+def build():
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    shutil.copytree(STATIC, DIST / 'assets')
+    # Keep the previous social-preview image URL working for links shared before this redesign.
+    shutil.copyfile(STATIC / 'img' / 'shoaib-ahmad-portrait-720.webp', DIST / 'assets' / 'shoaib-ahmad-portrait.webp')
+    pages = {'index.html': home(), 'about.html': about_page(), 'skills.html': skills_page(),
+             'experience.html': experience_page(), 'projects.html': projects_page(), 'contact.html': contact_page(),
+             '404.html': not_found_page()}
+    pages.update({f'project-{p["n"]}.html': project_page(p) for p in PROJECTS})
+    pages.update({f'skill-{k}.html': skill_page(k) for k in SKILL_ORDER})
+    for name, text in pages.items():
+        write(name, text)
+    urls = [SITE] + [SITE + n for n in pages if n not in ('index.html', '404.html')]
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
+    write('.nojekyll', '')
+    print(f'Built {len(pages)} pages into {DIST}')
 
 
 if __name__ == '__main__':
-    main()
+    build()
