@@ -12,7 +12,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
-from content import (CAPTURED, CATEGORIES, CATEGORY_ICON, EXPERIENCE_AREAS, FEATURED, GITHUB_WORK, OTHER_TOOLS,
+from content import (CATEGORIES, CATEGORY_ICON, EXPERIENCE_AREAS, FEATURED, GITHUB_WORK, OTHER_TOOLS,
                      PERSON, PROCESS, PROJECTS, SKILL_GROUPS, SKILL_ORDER, SKILLS)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,18 +47,11 @@ def icon(name, cls='icon'):
             f'<use href="/assets/icons.svg?v={V}#{name}"></use></svg>')
 
 
-def ext_link(href, text, cls='btn btn-secondary'):
-    return (f'<a class="{cls}" href="{e(href)}" target="_blank" rel="noopener">{e(text)}'
-            f'{icon("external")}<span class="sr-only"> (opens in a new tab)</span></a>')
-
 
 def btn(href, text, variant='primary', icon_name='arrow-right'):
     trailing = icon(icon_name) if icon_name else ''
     return f'<a class="btn btn-{variant}" href="{e(href)}">{e(text)}{trailing}</a>'
 
-
-def project_url(n):
-    return f'/project-{n}.html'
 
 
 def skill_url(key):
@@ -91,13 +84,23 @@ PORTRAIT_CSS = """
   background: #dbe7ff; transform: rotate(4deg);
 }
 .portrait-composition .portrait { padding: .45rem; }
+.portrait-contact {
+  position: absolute; z-index: 1; bottom: .42rem; inset-inline-start: .3rem; display: flex;
+  flex-wrap: wrap; align-items: center; gap: .45rem; max-width: calc(100% - .6rem);
+}
 .portrait-call {
-  position: absolute; z-index: 1; bottom: .42rem; left: .3rem; display: inline-flex;
-  align-items: center; gap: .65rem; max-width: calc(100% - .6rem); min-height: 48px;
+  display: inline-flex; align-items: center; gap: .65rem; min-height: 48px;
   padding: .55rem .8rem .55rem .55rem; background: #fff; color: #192334;
   border: 1px solid #dbe4f2; border-radius: .9rem; text-decoration: none;
   box-shadow: 0 10px 30px #19233426;
 }
+.portrait-whatsapp {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .55rem .7rem;
+  border-radius: .75rem; color: #fff; background: #176b44; text-decoration: none;
+  font-size: .86rem; font-weight: 700;
+}
+.portrait-whatsapp:hover { background: #115335; color: white; }
+.portrait-whatsapp .icon { width: 1rem; height: 1rem; }
 .portrait-call:hover { color: #1b42a5; border-color: #2454c6; }
 .portrait-call:focus-visible { outline: 3px solid #2454c6; outline-offset: 3px; }
 .portrait-call-icon {
@@ -109,9 +112,13 @@ PORTRAIT_CSS = """
 .portrait-call-number { margin-top: .15rem; font-size: .82rem; white-space: nowrap; color: #435169; }
 @media (max-width: 30rem) {
   .hero-grid .hero-media, .page-hero-grid .hero-media { width: min(100%, 20rem); justify-self: center; }
-  .portrait-composition { padding-right: .55rem; }
+  .portrait-composition { padding-right: .55rem; padding-bottom: .3rem; }
+  .portrait-contact { position: relative; inset: auto; margin-top: -.55rem; max-width: 100%; }
 }
 """
+
+
+WHATSAPP_URL = 'https://wa.me/' + PERSON['phone_href'].removeprefix('tel:+')
 
 
 def portrait(eager, sizes='(min-width: 64rem) 26rem, (min-width: 40rem) 22rem, 82vw'):
@@ -119,9 +126,10 @@ def portrait(eager, sizes='(min-width: 64rem) 26rem, (min-width: 40rem) 22rem, 8
     return ('<div class="portrait-composition"><figure class="portrait"><img src="/assets/img/shoaib-ahmad-portrait-720.webp" '
             'srcset="/assets/img/shoaib-ahmad-portrait-480.webp 480w, /assets/img/shoaib-ahmad-portrait-720.webp 720w" '
             f'sizes="{sizes}" width="720" height="720" alt="Portrait of Shoaib Ahmad wearing a black outfit" {loading}></figure>'
-            f'<a class="portrait-call" href="{e(PERSON["phone_href"])}">'
+            f'<div class="portrait-contact"><a class="portrait-call" href="{e(PERSON["phone_href"])}">'
             f'<span class="portrait-call-icon">{icon("phone")}</span><span><strong>Call Shoaib</strong>'
-            f'<span class="portrait-call-number">{e(PERSON["phone_display"])}</span></span></a></div>')
+            f'<span class="portrait-call-number">{e(PERSON["phone_display"])}</span></span></a>'
+            f'<a class="portrait-whatsapp" href="{e(WHATSAPP_URL)}">{icon("send")}WhatsApp</a></div></div>')
 
 
 def tags(items, label='Technologies'):
@@ -171,64 +179,41 @@ def cta_band(title='Have a project in mind?', text='Tell me what you want to bui
 
 
 # ---------------------------------------------------------------- project parts
-def project_media(p, sizes, eager=False):
-    shots = p.get('shots')
-    if shots:
-        key, alt = shots[0]
-        fit = ' fit-contain' if IMAGES[key].get('fit') else ''
-        return (f'<div class="project-media{fit}">{img(key, alt, sizes, eager)}'
-                f'<span class="media-badge">{"Live site" if p.get("live") else "Screenshot"}</span></div>')
-    kind = p['category'].split()[0].lower()
-    return (f'<div class="project-media project-cover cover-{kind}" aria-hidden="true">'
-            f'<span class="mock">{MOCKS[kind]}</span>'
-            f'<span class="media-badge media-badge-soft">Illustration · not a screenshot</span></div>')
-
-
-def _row(cls, n, heights=None):
-    cells = ''.join(f'<i style="--h:{h}%"></i>' for h in heights) if heights else '<i></i>' * n
-    return f'<span class="mock-row {cls}">{cells}</span>'
-
-
-# Small CSS illustrations for projects without public screenshots (decorative, labelled as illustrations).
-MOCKS = {
-    'enterprise': _row('kpis', 3) + _row('bars', 0, (45, 70, 55, 85, 60, 95, 75)),
-    'web': '<span class="mock-bar"></span>' + ''.join(_row('trow', 3) for _ in range(4)),
-    'wordpress': '<span class="mock-bar"></span><span class="mock-hero"></span>' + _row('cols', 3),
-    'frontend': '<span class="mock-bar"></span>' + _row('cols cols-2', 2) + _row('cols', 3),
+PROJECT_TEMPLATES = {
+    1: 'Oracle APEX Universal Theme with custom card, report, and form layouts',
+    2: 'Django templates for transaction forms and dashboard reports',
+    3: 'WordPress booking and availability layouts',
+    4: 'Elementor hospital pages for services, doctors, and appointments',
+    5: 'Elementor study visa and consultation page layouts',
+    6: 'Elementor corporate service and solution layouts',
+    7: 'Hello Elementor with custom Elementor service layouts',
+    12: 'Elementor professional profile card layout',
+    13: 'Oracle APEX page with button-controlled regions',
+    25: 'HTML email invitation and message templates',
+    26: 'Single-page HTML email template',
+    27: 'HTML email templates and Bootstrap form and table layouts',
 }
 
 
+def project_layout(p):
+    known = PROJECT_TEMPLATES.get(p['n'])
+    if known:
+        return known
+    return ' · '.join(p['features'][:2])
+
+
 def project_card(p, i=0, filterable=False):
-    cat = f' data-category="{e(p["category"])}"' if filterable else ''
-    tech = [t for t, _ in p['tech']][:4]
-    extra = ''
-    if p.get('live'):
-        extra = ext_link(p['live'], 'Live site', 'text-link card-extra')
-    elif p.get('repo'):
-        extra = ext_link(p['repo'], 'GitHub', 'text-link card-extra')
-    return (f'<article class="card project-card"{cat} data-reveal style="--i:{i % 6}">'
-            f'{project_media(p, "(min-width: 64rem) 23rem, (min-width: 40rem) 45vw, 92vw")}'
-            f'<div class="card-body"><p class="card-kicker">{icon(CATEGORY_ICON[p["category"]])}{e(p["category"])}</p>'
-            f'<h3><a class="card-link" href="{project_url(p["n"])}">{e(p["title"])}</a></h3>'
-            f'<p>{e(p["summary"])}</p>{tags(tech)}'
-            f'<div class="card-actions"><span class="card-cta" aria-hidden="true">View case study{icon("arrow-right")}</span>{extra}</div>'
-            f'</div></article>')
+    category = f' data-category="{e(p["category"])}"' if filterable else ''
+    return (f'<article class="card project-card project-text-card"{category} data-reveal style="--i:{i % 6}">'
+            f'<div class="card-body"><p class="card-kicker">{e(p["category"])}</p>'
+            f'<h3>{e(p["title"])}</h3><p class="project-summary">{e(p["summary"])}</p>'
+            '<dl class="project-layout"><dt>Templates &amp; layout</dt>'
+            f'<dd>{e(project_layout(p))}</dd></dl>'
+            f'{tags([name for name, _ in p["tech"]])}</div></article>')
 
 
 def project_grid(numbers, filterable=False):
     return '<div class="card-grid">' + ''.join(project_card(BY_N[n], i, filterable) for i, n in enumerate(numbers)) + '</div>'
-
-
-def feature_row(p, i):
-    actions = btn(project_url(p['n']), 'Read case study', 'primary')
-    if p.get('live'):
-        actions += ext_link(p['live'], 'Visit live site')
-    return (f'<article class="feature-row" data-reveal>'
-            f'{project_media(p, "(min-width: 64rem) 36rem, 92vw")}'
-            f'<div class="feature-text"><p class="card-kicker">{icon(CATEGORY_ICON[p["category"]])}{e(p["category"])}</p>'
-            f'<h3>{e(p["title"])}</h3><p>{e(p["summary"])}</p>'
-            f'<p class="feature-label">What I worked on</p>{check_list(p["role"][:3])}'
-            f'{tags([t for t, _ in p["tech"]])}<div class="actions">{actions}</div></div></article>')
 
 
 # ---------------------------------------------------------------- skill parts
@@ -279,6 +264,8 @@ AR_OM = {
     'All': 'الكل', 'all categories': 'جميع الفئات', 'Enterprise UI': 'واجهات الأعمال',
     'Web application': 'تطبيق ويب', 'Frontend': 'واجهات أمامية',
     'No projects in this category.': 'لا توجد مشاريع في هذه الفئة.',
+    'Templates & layout': 'القوالب والتخطيط', 'Templates and technologies': 'القوالب والتقنيات',
+    'WhatsApp': 'واتساب', 'Chat on WhatsApp': 'راسلني عبر واتساب',
     'Overview': 'نظرة عامة', 'The project': 'المشروع', 'Purpose': 'هدف المشروع',
     'At a glance': 'لمحة سريعة', 'Category': 'الفئة', 'Technologies': 'التقنيات',
     'Focus': 'التركيز', 'Links': 'الروابط', 'Features and technology': 'المزايا والتقنيات',
@@ -318,6 +305,19 @@ AR_OM = {
     'Each skill links to a page with practical examples and related projects.':
         'لكل مهارة صفحة تعرض أمثلة عملية ومشاريع مرتبطة بها.',
 }
+
+PROJECT_CARD_CSS = """
+.contact-layout > *, .contact-card > span { min-width: 0; }
+.contact-card > span { overflow-wrap: anywhere; }
+.project-text-card { border-block-start: 3px solid var(--accent); }
+.project-text-card .project-summary { margin-block: .5rem 1rem; }
+.project-layout {
+  margin-block: auto 0; padding: .7rem .85rem; border-radius: 9px;
+  background: var(--accent-soft); color: var(--ink);
+}
+.project-layout dt { margin: 0; font-weight: 700; font-size: .85rem; }
+.project-layout dd { margin: .15rem 0 0; font-size: .93rem; }
+"""
 
 LANGUAGE_CSS = """
 .language-switch { display: flex; gap: .25rem; margin-inline-start: .45rem; }
@@ -498,7 +498,7 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={V}">
 <link rel="stylesheet" href="/assets/styles.css?v={V}">
 {portrait_style}
-<style>{LANGUAGE_CSS}</style>
+<style>{LANGUAGE_CSS}{PROJECT_CARD_CSS}</style>
 <script src="/assets/site.js?v={V}" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>
@@ -531,9 +531,9 @@ def home():
             f'<div class="actions">{btn("/projects.html", "View projects")}{btn("/contact.html", "Contact me", "secondary", "mail")}</div>'
             f'{facts}</div>'
             f'<div class="hero-media">{portrait(True)}</div></div></section>')
-    featured = section(''.join(feature_row(BY_N[n], i) for i, n in enumerate(FEATURED)), 'Featured work',
+    featured = section(project_grid(FEATURED), 'Featured work',
                        'Selected projects', 'Client websites and business applications, with what each one does and what I built.',
-                       sid='work', link=(f'All {TOTAL} projects', '/projects.html'), cls='feature-list')
+                       sid='work', link=(f'All {TOTAL} projects', '/projects.html'))
     groups = ''
     for i, (name, desc, keys) in enumerate(SKILL_GROUPS):
         first = SKILLS[keys[0]]
@@ -557,17 +557,8 @@ def home():
         'About me', 'About', sid='about')
     process = section(process_steps(), 'How I work', 'Process', 'A simple, repeatable process for websites and applications.',
                       sid='process', tint=True)
-    gh = ''
-    for i, n in enumerate(GITHUB_WORK):
-        p = BY_N[n]
-        gh += (f'<article class="card repo-card" data-reveal style="--i:{i}"><p class="card-kicker">{icon("github")}GitHub · {e(p["category"])}</p>'
-               f'<h3><a class="card-link" href="{project_url(n)}">{e(p["title"])}</a></h3><p>{e(p["summary"])}</p>'
-               f'{tags([t for t, _ in p["tech"]][:4])}'
-               f'<div class="card-actions"><span class="card-cta" aria-hidden="true">Case study{icon("arrow-right")}</span>'
-               f'{ext_link(p["repo"], "Source", "text-link card-extra")}</div></article>')
-    github = section(f'<div class="card-grid">{gh}</div>', 'Selected GitHub work', 'Open source',
-                     'Practice projects and guides with public source code.', sid='github',
-                     link=('GitHub profile', PERSON['github']))
+    github = section(project_grid(GITHUB_WORK), 'Selected GitHub work', 'Open source',
+                     'Practice projects and technical guides.', sid='github')
     contact = ('<section class="contact-band" id="contact" aria-labelledby="contact-title"><div class="container contact-grid">'
                '<div><p class="eyebrow eyebrow-light">Contact</p><h2 id="contact-title">Let’s talk about your project</h2>'
                '<p>Share your goals, timeline, and what you need visitors or users to do. The contact form prepares an email you can review before sending.</p>'
@@ -610,7 +601,7 @@ def about_page():
         s = SKILLS[key]
         areas += (f'<article class="card area-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(s["icon"])}</span>'
                   f'<h3>{e(s["page"])}</h3><p>{e(text)}</p>'
-                  f'<p class="small">Example: <a href="{project_url(n)}">{e(BY_N[n]["title"])}</a></p>'
+                  f'<p class="small">Example: {e(BY_N[n]["title"])}</p>'
                   f'<a class="text-link" href="{skill_url(key)}">About my {e(s["title"])} work{icon("arrow-right")}</a></article>')
     principles = [
         ('code', 'Clean, readable code', 'Code that is easy to maintain and hand over.'),
@@ -737,7 +728,7 @@ def experience_page():
             '<p>Developed responsive web pages, reusable UI components, Oracle APEX dashboards, and WordPress websites using modern frontend technologies.</p></div></article>')
     areas = ''
     for i, a in enumerate(EXPERIENCE_AREAS):
-        links = ''.join(f'<li><a href="{project_url(n)}">{e(BY_N[n]["title"])}</a></li>' for n in a['projects'])
+        links = ''.join(f'<li>{e(BY_N[n]["title"])}</li>' for n in a['projects'])
         areas += (f'<article class="card exp-card" data-reveal style="--i:{i}"><div class="exp-head"><span class="icon-tile">{icon(a["icon"])}</span>'
                   f'<h3>{e(a["title"])}</h3></div>{check_list(a["points"])}'
                   f'<p class="small related-label">Tools</p>{tags(a["tools"])}'
@@ -762,8 +753,7 @@ def experience_page():
 
 
 def projects_page():
-    hero = page_hero('Projects', 'Client websites, business applications, and GitHub projects. Filter by category, then open a project '
-                     'to see what it does, what I built, and the technologies involved.', [('Projects', '')], 'Portfolio')
+    hero = page_hero('Projects', 'Browse client websites, business applications, and GitHub projects. Each card shows the layout and technologies used.', [('Projects', '')], 'Portfolio')
     filters = ('<div class="filters" data-filters hidden><p class="filters-label" id="filter-label">'
                + icon('filter') + 'Filter by category</p><div class="filter-buttons" role="group" aria-labelledby="filter-label">'
                + ''.join(f'<button type="button" class="filter-btn" data-filter="{c}" aria-pressed="{"true" if c == "All" else "false"}">'
@@ -779,68 +769,9 @@ def projects_page():
 
 
 def project_page(p):
-    n = p['n']
-    prev_p = BY_N[n - 1 if n > 1 else TOTAL]
-    next_p = BY_N[n + 1 if n < TOTAL else 1]
-    actions = ''
-    if p.get('live'):
-        actions += ext_link(p['live'], 'Visit live website', 'btn btn-primary')
-    if p.get('repo'):
-        actions += ext_link(p['repo'], 'View source on GitHub', 'btn btn-primary')
-    actions += btn('/contact.html', 'Discuss a similar project', 'secondary', 'mail')
-    shots = p.get('shots', [])
-    media = '' if shots else f'<div class="hero-illustration">{project_media(p, "")}</div>'
-    hero = page_hero(p['title'], p['summary'], [('Projects', '/projects.html'), (p['title'], '')],
-                     f'{p["category"]} · Project {n:02d} of {TOTAL}', actions=actions,
-                     extra=tags([t for t, _ in p['tech']]), icon_name=CATEGORY_ICON[p['category']], media=media)
-    body = hero
-    if shots:
-        source = p.get('shot_source', CAPTURED)
-        key, alt = shots[0]
-        body += (f'<section class="section section-tight" aria-label="Project screenshot"><div class="container">'
-                 f'<figure class="shot" data-reveal><div class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></div>'
-                 f'{img(key, alt, "(min-width: 76rem) 72rem, 96vw", eager=True)}'
-                 f'<figcaption>{e(alt)} {e(source)}</figcaption></figure></div></section>')
-    links = []
-    if p.get('live'):
-        links.append(f'<a href="{e(p["live"])}" target="_blank" rel="noopener">Live website<span class="sr-only"> (opens in a new tab)</span></a>')
-    if p.get('repo'):
-        links.append(f'<a href="{e(p["repo"])}" target="_blank" rel="noopener">GitHub repository<span class="sr-only"> (opens in a new tab)</span></a>')
-    link_dd = ' · '.join(links) if links else 'Not public'
-    glance = ('<aside class="card glance" data-reveal aria-labelledby="glance-title"><h3 id="glance-title">At a glance</h3><dl>'
-              f'<div><dt>Category</dt><dd>{e(p["category"])}</dd></div>'
-              f'<div><dt>Technologies</dt><dd>{e(", ".join(t for t, _ in p["tech"]))}</dd></div>'
-              f'<div><dt>Focus</dt><dd>{e(p["focus"])}</dd></div>'
-              f'<div><dt>Links</dt><dd>{link_dd}</dd></div></dl>'
-              + (f'<p class="small">{e(p["note"])}</p>' if p.get('note') else '') + '</aside>')
-    overview = ('<div class="split split-wide"><div class="prose" data-reveal>'
-                f'<h3>Purpose</h3><p>{e(p["purpose"])}</p>'
-                f'<h3>What I worked on</h3>{check_list(p["role"])}</div>{glance}</div>')
-    body += section(overview, 'Overview', 'The project', sid='overview')
-    feats = '<ul class="feature-chips">' + ''.join(f'<li>{icon("check")}{e(f)}</li>' for f in p['features']) + '</ul>'
-    rows = ''.join(f'<tr><th scope="row">{e(t)}</th><td>{e(u)}</td></tr>' for t, u in p['tech'])
-    table = ('<div class="table-wrap" data-reveal><table><caption class="sr-only">Technologies and how they were used</caption>'
-             '<thead><tr><th scope="col">Technology</th><th scope="col">How it was used</th></tr></thead>'
-             f'<tbody>{rows}</tbody></table></div>')
-    body += section('<div class="split"><div data-reveal><h3 class="sub-title">Key features</h3>' + feats + '</div>'
-                    f'<div><h3 class="sub-title">Technologies</h3>{table}</div></div>', 'Features and technology', 'Details',
-                    sid='details', tint=True)
-    if len(shots) > 1:
-        figs = ''.join(f'<figure class="shot" data-reveal>{img(k, a, "(min-width: 64rem) 34rem, 96vw")}'
-                       f'<figcaption>{e(a)}</figcaption></figure>' for k, a in shots[1:])
-        body += section(f'<div class="shots">{figs}</div><p class="small">{e(p.get("shot_source", CAPTURED))}</p>',
-                        'More screenshots', 'Gallery', sid='gallery')
-    skill_links = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>' for k in p['skills'])
-    body += section(f'<ul class="link-chips">{skill_links}</ul>', 'Related skills', 'Skills', sid='related-skills')
-    body += ('<nav class="pager container" aria-label="Project navigation">'
-             f'<a class="pager-link" href="{project_url(prev_p["n"])}" rel="prev">{icon("arrow-left")}<span><small>Previous project</small>{e(prev_p["title"])}</span></a>'
-             f'<a class="pager-all" href="/projects.html">{icon("grid")}All projects</a>'
-             f'<a class="pager-link pager-next" href="{project_url(next_p["n"])}" rel="next"><span><small>Next project</small>{e(next_p["title"])}</span>{icon("arrow-right")}</a>'
-             '</nav>')
-    body += cta_band('Want something similar?')
-    og = ('/assets/img/' + IMAGES[shots[0][0]]['srcset'][-1][1]) if shots else '/assets/img/shoaib-ahmad-portrait-720.webp'
-    og_alt = shots[0][1] if shots else 'Portrait of Shoaib Ahmad'
-    return document(f'project-{n}.html', f'{p["title"]} | Shoaib Ahmad', p['summary'], body, 'project', og, og_alt)
+    hero = page_hero(p['title'], p['summary'], [('Projects', '/projects.html'), (p['title'], '')], p['category'])
+    body = hero + section(project_card(p), 'Templates and technologies', sid='details')
+    return document(f'project-{p["n"]}.html', f'{p["title"]} | Shoaib Ahmad', p['summary'], body, 'project')
 
 
 def contact_page():
@@ -869,6 +800,7 @@ def contact_page():
     cards = [
         ('mail', 'Email', PERSON['email'], f'mailto:{PERSON["email"]}', False),
         ('phone', 'Phone', PERSON['phone_display'], PERSON['phone_href'], False),
+        ('send', 'WhatsApp', PERSON['phone_display'], WHATSAPP_URL, True),
         ('github', 'GitHub', 'github.com/shoaibdev4', PERSON['github'], True),
         ('linkedin', 'LinkedIn', 'Shoaib Ahmad', PERSON['linkedin'], True),
     ]
