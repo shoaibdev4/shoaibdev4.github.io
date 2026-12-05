@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 DIST = Path(__file__).resolve().parents[1] / 'dist'
 SITE = 'https://shoaibdev4.github.io/'
 GITHUB = 'https://github.com/shoaibdev4'
-THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=3">'
+THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=4">'
 MARKER = '<!-- portfolio-theme-v2 -->'
 
 PROJECTS = (
@@ -350,7 +350,7 @@ def update_sitemap():
 
 
 def repair_page(html, name):
-    html = html.replace('site-theme.css?v=2', 'site-theme.css?v=3')
+    html = html.replace('site-theme.css?v=2', 'site-theme.css?v=4').replace('site-theme.css?v=3', 'site-theme.css?v=4')
     html = html.replace('app.js?v=portfolio-v2', 'app.js?v=portfolio-v3')
     html = sub(r'(<main\b[^>]* id="main")(?=>)', r'\1 tabindex="-1"', html, count=1)
     if 'data-safe-draft' not in html:
@@ -399,20 +399,114 @@ document.querySelectorAll('[data-safe-draft] .draft-fields').forEach(fields => {
     return app
 
 
+PALETTE = {
+    '#08213c': '#12211e',
+    '#277d2e': '#28634f',
+    '#1f6525': '#1e503f',
+    '#8a1420': '#28634f',
+    '#4a5d73': '#47554f',
+    '#c5cfda': '#ccd8d0',
+    '#f3f7f0': '#f6f4ed',
+    '#f2f5f8': '#f6f4ed',
+    '#eaf3e6': '#edf3ee',
+    '#dce6d5': '#d9e4db',
+    '#e7f1e4': '#edf3ee',
+}
+
+HOME_REFRESH_CSS = """
+    .site-header { border-top-width: 2px; }
+    .hero.grid-paper { background-image: none; }
+    .hero { padding-block: clamp(2.6rem, 6vw, 5rem); }
+    .hero-image.portrait { width: min(100%, 350px); }
+    h1 span { color: var(--navy); }
+    #work.grid-paper { background-color: #fff; background-image: none; }
+    #expertise { background: #f6f4ed; border-block: 1px solid var(--border); }
+    .project { border-top: 3px solid var(--green); }
+    .contact-panel { background: var(--navy); color: white; }
+    .footer-row nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+    @media (max-width: 52rem) {
+      .hero-image.portrait { width: min(100%, 21rem); }
+      .site-header:has(.menu[hidden]) { position: static; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes fade-up { from { translate: 0 8px; } to { translate: 0 0; } }
+    }
+"""
+
+INNER_REFRESH_CSS = """
+body > .site-header { border-top-width: 2px; }
+.page-heading, .detail-hero { background-image: none; }
+.compact-project, .panel { border-color: var(--border); }
+.detail-preview-card, .detail-at-a-glance, .technology-table, .ui-demo, .project-enquiry {
+  --blue: var(--green);
+}
+.detail-preview-card, .project-enquiry, .detail-at-a-glance { background: #f6f4ed; }
+.detail-orbit { border-color: var(--border); }
+.profile-photo { max-width: 350px; margin-inline: auto; }
+.page-heading > p.muted, .detail-hero > div > p:not(.eyebrow),
+.detail-preview-body .preview-identity > span:last-child, .detail-section .detail-source-note { color: #47554f !important; }
+.detail-section-nav, .detail-pagination { gap: .65rem; }
+.detail-section-nav a, .detail-pagination a, .draft-fallback a { color: var(--dark-green); }
+a:focus-visible, button:focus-visible { scroll-margin-block: .5rem; }
+"""
+
+
+def use_palette(content):
+    for previous, current in PALETTE.items():
+        content = content.replace(previous, current)
+    return content
+
+
+def refresh_home(html):
+    if '<!-- portfolio-emerald-v1 -->' in html:
+        return html
+    html = sub(r'(?m)^[ \t]*</style>', HOME_REFRESH_CSS + '</style><!-- portfolio-emerald-v1 -->', html, count=1)
+    html = html.replace('href="#expertise">Skills', 'href="skills.html">Skills')
+    html = html.replace('href="#work">Projects', 'href="projects.html">Projects')
+    html = html.replace('Websites &amp; application interfaces</span>', 'WordPress &amp; Oracle APEX developer</span>')
+    html = html.replace(
+        'I build responsive WordPress sites, custom frontend interfaces, and Oracle APEX dashboards. I have over three years of experience making websites and business applications easier to use.',
+        'I build responsive WordPress websites, Oracle APEX dashboards, and custom frontend interfaces. I’m based in Lahore and have over three years of development experience.',
+    )
+    html = html.replace('A developer focused on everyday usability', 'About Shoaib')
+    html = html.replace(
+        'I work across WordPress, frontend development, and Oracle APEX, with experience building bilingual interfaces, dashboards, and responsive sites.',
+        'My work includes bilingual English and Arabic websites, data-driven reports, and responsive layouts for business applications.',
+    )
+    html = html.replace('3+ years of frontend and WordPress development.', 'Frontend, WordPress, and Oracle APEX.')
+    html = html.replace('English and Urdu. I also build bilingual English and Arabic interfaces.', 'English and Urdu.')
+    html = html.replace('Tell me what you need for your website or application.',
+                        'Share your goals, timeline, and what you need visitors to do.')
+    services = search(r'    <section[^>]* id="expertise".*?</section>', html, DOTALL)
+    work = search(r'    <section[^>]* id="work".*?</section>', html, DOTALL)
+    if services and work and services.start() < work.start():
+        html = (html[:services.start()] + work[0] + html[services.end():work.start()]
+                + services[0] + html[work.end():])
+    html = html.replace(
+        '<nav aria-label="Social links">',
+        '<nav aria-label="Footer links"><a href="projects.html">Projects</a><a href="contact.html">Contact</a>',
+        1,
+    )
+    return html
+
+
 def main():
-    write('assets/site-theme.css', INNER_CSS.lstrip())
-    write('assets/logo.svg', read('assets/logo.svg').replace('#2563eb', '#277d2e'))
-    logo = '<img class="portfolio-logo" src="assets/logo.svg?v=green-v1" alt="Shoaib Ahmad — Frontend &amp; WordPress" width="190" height="46">'
+    write('assets/site-theme.css', use_palette(INNER_CSS.lstrip() + INNER_REFRESH_CSS))
+    write('assets/logo.svg', use_palette(read('assets/logo.svg').replace('#2563eb', '#277d2e')))
+    logo = '<img class="portfolio-logo" src="assets/logo.svg?v=emerald-v1" alt="Shoaib Ahmad — Frontend &amp; WordPress" width="190" height="46">'
     home = read('index.html').replace('<span aria-hidden="true">SA</span> Shoaib Ahmad', logo)
     home = home.replace('<p>&copy; 2026 Shoaib Ahmad</p>', '<div class="footer-brand">' + logo + '<p>&copy; 2026 Shoaib Ahmad</p></div>')
-    portrait = Path(__file__).with_name('portrait.webp.base64')
-    portrait_url = 'assets/shoaib-ahmad-portrait.webp'
+    portrait = Path(__file__).with_name('canva-portrait.webp.base64')
+    portrait_url = 'assets/shoaib-ahmad-canva.webp'
+    old_portrait_url = 'assets/shoaib-ahmad-portrait.webp'
     if portrait.exists():
         (DIST / portrait_url).write_bytes(b64decode(portrait.read_text(encoding='ascii')))
         home = home.replace(SITE + 'assets/workspace-3d.webp', SITE + portrait_url)
+        home = home.replace(old_portrait_url, portrait_url)
+        home = home.replace('width="1024" height="1024" fetchpriority', 'width="350" height="350" fetchpriority')
         home = home.replace(
             'class="hero-image" src="assets/workspace-3d.webp" alt="" width="768" height="512"',
-            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="1024" height="1024"'
+            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="350" height="350"'
         )
     if '<!-- expanded-home -->' not in home:
         home = home.replace('  </style>', HOME_CSS + '  </style>', 1)
@@ -423,7 +517,7 @@ def main():
         view = '<a class="text-link" href="https://github.com/shoaibdev4/hide-region-width-dynamic-action">View GitHub tutorial <span aria-hidden="true">↗</span></a>'
         featured = '<p class="category">WordPress · Elementor</p>\n            <h3>Oman Society of Engineers</h3>\n            <p>A bilingual directory of professional bodies with profile cards and expandable biographies.</p>\n            <a class="text-link" href="project-12.html">Case study <span class="sr-only">for Oman Society of Engineers</span> <span aria-hidden="true">↗</span></a>'
         home = sub(r'<p class="category">GitHub · Oracle APEX</p>.*?' + regex_escape(view), lambda _: featured, home, count=1, flags=DOTALL)
-    write('index.html', home)
+    write('index.html', use_palette(refresh_home(home).replace('green-v1', 'emerald-v1')))
 
     for path in sorted(DIST.glob('*.html')):
         if path.stem in ('index', '404'):
@@ -435,9 +529,10 @@ def main():
         if path.stem in ('projects', 'project-5'):
             html = html.replace('Visa Consultancy Website', 'AD-WISE Study Visa Consultancy')
         if path.stem == 'about' and portrait.exists():
+            html = html.replace(old_portrait_url, portrait_url).replace('width="1024" height="1024"', 'width="350" height="350"')
             html = sub(
                 r'<img alt="[^"]+" class="about-visual"[^>]+/>',
-                f'<img class="about-visual profile-photo" alt="Shoaib Ahmad wearing a black outfit" src="{portrait_url}" width="1024" height="1024">',
+                f'<img class="about-visual profile-photo" alt="Shoaib Ahmad wearing a black outfit" src="{portrait_url}" width="350" height="350">',
                 html, count=1,
             )
         if path.stem == 'project-4':
@@ -455,18 +550,18 @@ def main():
                            '<h2 id="contact-compose-title">Tell me about your project</h2>'
                            '<p>Prepare a draft to review and send from your email app.</p>' + form + '</section>')
                 html = html.replace('</main>', section + '</main>', 1)
-        write(path.name, repair_page(html, path.stem))
+        write(path.name, use_palette(repair_page(html, path.stem).replace('green-v1', 'emerald-v1')))
 
     base = read('projects.html')
     for project in PROJECTS:
         name = f'project-{project[0]}'
-        write(f'{name}.html', repair_page(case_page(project, base), name))
+        write(f'{name}.html', use_palette(repair_page(case_page(project, base), name)))
 
     write('404.html', f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Page not found | Shoaib Ahmad</title>
 <link rel="stylesheet" href="/assets/styles.css?v=portfolio-v2">
-<link rel="stylesheet" href="/assets/site-theme.css?v=3">
+<link rel="stylesheet" href="/assets/site-theme.css?v=4">
 </head><body><main class="max-w-7xl mx-auto px-6" id="main">
 <section class="page-heading"><h1>Page not found</h1><p class="muted mt-6">The address may have changed.</p>
 <div class="detail-actions mt-6"><a class="button" href="/">Back to homepage</a><a class="button secondary" href="/projects.html">Browse projects</a></div>
