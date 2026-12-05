@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 DIST = Path(__file__).resolve().parents[1] / 'dist'
 SITE = 'https://shoaibdev4.github.io/'
 GITHUB = 'https://github.com/shoaibdev4'
-THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=2">'
+THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=3">'
 MARKER = '<!-- portfolio-theme-v2 -->'
 
 PROJECTS = (
@@ -191,7 +191,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .contact-compose > p { margin-bottom: 1rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .inner-reveal { animation: inner-rise .4s ease-out both; }
-  @keyframes inner-rise { from { opacity: .6; translate: 0 10px; } }
+  @keyframes inner-rise { from { translate: 0 10px; } }
 }
 .cta, .project-enquiry { border: 1px solid var(--border); border-radius: var(--radius); }
 .cta, .project-enquiry { background: var(--paper); }
@@ -216,6 +216,27 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .detail-main, main.max-w-7xl { padding-inline: .85rem; }
   .panel { padding: 1rem; }
   .detail-actions { flex-wrap: wrap; }
+}
+.cta > div > p, .site-footer .footer-bottom p, .site-footer .footer-bottom span,
+.detail-breadcrumb > span:last-child, .detail-preview-bar > span, .detail-at-a-glance dt,
+.technology-table tbody td, .demo-stats > div > span, .form-note, .component-form .form-note,
+.reset-demo, .table-search-label, .remove-component, .project-enquiry .form-note {
+  color: #4a5d73;
+}
+.technology-table tbody td a, .draft-fallback a, .enquiry-form noscript a {
+  color: var(--burgundy);
+  text-decoration: underline;
+}
+.enquiry-form .form-note, .component-form .form-note { color: #4a5d73 !important; }
+.draft-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.draft-fields:disabled { display: none; }
+.draft-fallback { margin-top: .75rem; }
+.enquiry-form:has(.draft-fields:disabled) .draft-fallback { display: none; }
+.detail-pagination { margin-bottom: 2rem; flex-wrap: wrap; }
+@media (max-width: 767px) {
+  body:not(.menu-enhanced) .site-header { position: static; }
+  body:not(.menu-enhanced) .site-header nav { display: flex; }
+  body:not(.menu-enhanced) .site-header .menu-btn { display: none; }
 }
 @media (hover: none), (prefers-reduced-motion: reduce) {
   .compact-project:hover, .button:hover { transform: none; }
@@ -242,7 +263,7 @@ def write(name, content):
 def inner_theme(html, name):
     if MARKER in html:
         return html
-    html = html.replace('assets/app.js?v=details-icons-v11', 'assets/app.js?v=portfolio-v2')
+    html = html.replace('assets/app.js?v=details-icons-v11', 'assets/app.js?v=portfolio-v3')
     html = html.replace('</head>', f'{THEME}{MARKER}</head>', 1)
     html = html.replace('content="#ffffff" name="theme-color"', 'content="#08213c" name="theme-color"')
     html = sub(r'(<a aria-label="Shoaib Ahmad home" class="brand" href=")index.html(">).*?</a>',
@@ -277,7 +298,7 @@ def case_page(project, base):
 <meta property="og:title" content="{name} | Shoaib Ahmad"><meta property="og:description" content="{desc}">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/styles.css?v=portfolio-v2">{THEME}{MARKER}
-<script src="assets/app.js?v=portfolio-v2" defer></script>
+<script src="assets/app.js?v=portfolio-v3" defer></script>
 </head><body><a class="skip" href="#main">Skip to content</a>
 {nav}
 <main class="max-w-7xl mx-auto px-6" id="main">
@@ -326,6 +347,56 @@ def update_sitemap():
             ET.SubElement(item, tag + 'loc').text = url
     ET.indent(tree)
     tree.write(path, encoding='utf-8', xml_declaration=True)
+
+
+def repair_page(html, name):
+    html = html.replace('site-theme.css?v=2', 'site-theme.css?v=3')
+    html = html.replace('app.js?v=portfolio-v2', 'app.js?v=portfolio-v3')
+    html = sub(r'(<main\b[^>]* id="main")(?=>)', r'\1 tabindex="-1"', html, count=1)
+    if 'data-safe-draft' not in html:
+        html = sub(
+            r'(<form class="enquiry-form"[^>]*)(>)(.*?)(</form>)',
+            lambda m: m[1] + ' method="post" data-safe-draft>'
+            + '<fieldset class="draft-fields" disabled>' + m[3] + '</fieldset>'
+            + '<noscript><p>The draft form requires JavaScript. '
+            + '<a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a>.</p></noscript>'
+            + '<p class="draft-fallback"><a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a></p>'
+            + m[4],
+            html, count=1, flags=DOTALL,
+        )
+    if name.startswith('project-'):
+        number = int(name.split('-')[1])
+        last = max(project[0] for project in PROJECTS)
+        previous = number - 1 if number > 1 else last
+        following = number + 1 if number < last else 1
+        pagination = (
+            '<nav aria-label="Project navigation" class="detail-pagination">'
+            f'<a href="project-{previous}.html">← Previous project</a>'
+            '<a href="projects.html">All projects</a>'
+            f'<a href="project-{following}.html">Next project →</a></nav>'
+        )
+        if 'aria-label="Project navigation"' in html:
+            html = sub(r'<nav aria-label="Project navigation"[^>]*>.*?</nav>',
+                       pagination, html, count=1, flags=DOTALL)
+        else:
+            html = html.replace('</main>', pagination + '</main>', 1)
+    return html
+
+
+def repair_interactions(app):
+    app = app.replace(
+        "row.status=select.value;render();announce(",
+        "row.status=select.value;const position=[...tbody.querySelectorAll('.component-status')].indexOf(select);render();tbody.querySelectorAll('.component-status')[position]?.focus();announce(",
+    )
+    if '// Enable enhanced navigation and draft form' not in app:
+        app += """
+// Enable enhanced navigation and draft form only after their handlers are installed.
+if (menu) document.body.classList.add('menu-enhanced');
+document.querySelectorAll('[data-safe-draft] .draft-fields').forEach(fields => {
+  fields.disabled = false;
+});
+"""
+    return app
 
 
 def main():
@@ -384,17 +455,18 @@ def main():
                            '<h2 id="contact-compose-title">Tell me about your project</h2>'
                            '<p>Prepare a draft to review and send from your email app.</p>' + form + '</section>')
                 html = html.replace('</main>', section + '</main>', 1)
-        write(path.name, html)
+        write(path.name, repair_page(html, path.stem))
 
     base = read('projects.html')
     for project in PROJECTS:
-        write(f'project-{project[0]}.html', case_page(project, base))
+        name = f'project-{project[0]}'
+        write(f'{name}.html', repair_page(case_page(project, base), name))
 
     write('404.html', f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Page not found | Shoaib Ahmad</title>
 <link rel="stylesheet" href="/assets/styles.css?v=portfolio-v2">
-<link rel="stylesheet" href="/assets/site-theme.css?v=2">
+<link rel="stylesheet" href="/assets/site-theme.css?v=3">
 </head><body><main class="max-w-7xl mx-auto px-6" id="main">
 <section class="page-heading"><h1>Page not found</h1><p class="muted mt-6">The address may have changed.</p>
 <div class="detail-actions mt-6"><a class="button" href="/">Back to homepage</a><a class="button secondary" href="/projects.html">Browse projects</a></div>
@@ -427,7 +499,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   document.querySelectorAll('main .panel, main .compact-project, main .detail-section').forEach(element => observer.observe(element));
 }
 """
-        write('assets/app.js', app)
+    write('assets/app.js', repair_interactions(app))
 
 
 if __name__ == '__main__':
