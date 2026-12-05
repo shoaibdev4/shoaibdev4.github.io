@@ -240,6 +240,15 @@ def skill_card(key, i=0):
 
 # ---------------------------------------------------------------- chrome
 AR_OM = {
+    'Remote services': 'خدمات عن بُعد', 'View remote services': 'عرض الخدمات عن بُعد',
+    'Available for remote projects': 'متاح للعمل على مشاريع عن بُعد',
+    'Remote WordPress & Oracle APEX development': 'تطوير ووردبريس وOracle APEX عن بُعد',
+    'Remote development services': 'خدمات التطوير عن بُعد', 'Countries I serve remotely': 'الدول التي أخدمها عن بُعد',
+    'United Kingdom': 'المملكة المتحدة', 'United States': 'الولايات المتحدة',
+    'United Arab Emirates': 'الإمارات العربية المتحدة', 'Oman': 'عُمان',
+    'Saudi Arabia': 'المملكة العربية السعودية', 'Bahrain': 'البحرين',
+    'Based in Lahore, Pakistan, and available for projects in the UK, US, UAE, Oman, Saudi Arabia, and Bahrain.':
+        'أعمل من لاهور، باكستان، ومتاح للمشاريع عن بُعد في المملكة المتحدة والولايات المتحدة والإمارات وعُمان والسعودية والبحرين.',
     'Home': 'الرئيسية', 'About': 'نبذة عني', 'About me': 'نبذة عني',
     'Skills': 'المهارات', 'Experience': 'الخبرة', 'Projects': 'المشاريع',
     'Contact': 'التواصل', 'Contact me': 'تواصل معي', 'Menu': 'القائمة', 'Close': 'إغلاق',
@@ -466,6 +475,7 @@ def header(current):
 
 def footer():
     explore = ''.join(f'<li><a href="{href}">{text}</a></li>' for _, text, href in NAV)
+    explore += '<li><a href="/remote-services.html">Remote services</a></li>'
     skills = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>'
                      for k in ('wordpress', 'apex', 'frontend', 'php', 'powerbi'))
     contact = (f'<li><a href="mailto:{PERSON["email"]}">{icon("mail")}Email</a></li>'
@@ -590,12 +600,66 @@ def home():
                f'<li><a href="{PERSON["phone_href"]}"><span class="icon-tile">{icon("phone")}</span><span><strong>Phone</strong>{e(PERSON["phone_display"])}</span></a></li>'
                f'<li><a href="{PERSON["linkedin"]}" rel="me"><span class="icon-tile">{icon("linkedin")}</span><span><strong>LinkedIn</strong>Shoaib Ahmad</span></a></li>'
                '</ul></div></section>')
-    body = hero + featured + skills + about + process + github + contact
+    remote = section(btn('/remote-services.html', 'View remote services', 'secondary'),
+                     'Available for remote projects',
+                     intro='Based in Lahore, Pakistan, and available for projects in the UK, US, UAE, Oman, Saudi Arabia, and Bahrain.',
+                     sid='remote-services', tint=True)
+    body = hero + featured + skills + about + process + github + remote + contact
     ld = {'@context': 'https://schema.org', '@type': 'ProfilePage', '@id': SITE + '#profile', 'url': SITE,
           'name': 'Shoaib Ahmad | Developer Portfolio', 'mainEntity': person_ld()}
     return document('index.html', 'Shoaib Ahmad | WordPress, Frontend & Oracle APEX Developer',
-                    'Shoaib Ahmad is a WordPress, frontend, and Oracle APEX developer in Lahore, Pakistan. '
-                    'Explore responsive websites, business applications, and dashboards.', body, 'index', ld=ld)
+                    'Shoaib Ahmad is a WordPress and Oracle APEX developer in Lahore, available for remote projects in the UK, US, UAE and Oman.', body, 'index', ld=ld)
+
+
+REMOTE_MARKETS = (
+    ('United Kingdom', 'Remote WordPress and Elementor work for UK businesses, including service pages, enquiry forms, and responsive landing pages.'),
+    ('United States', 'Remote frontend and WordPress support for US teams, including reusable components, website updates, and responsive interfaces.'),
+    ('United Arab Emirates', 'English and Arabic website layouts for UAE businesses, including right-to-left navigation and clear mobile forms.'),
+    ('Oman', 'Bilingual WordPress pages and Oracle APEX interfaces, including forms, dashboards, and searchable reports.'),
+    ('Saudi Arabia', 'Arabic and English website layouts, with mobile-friendly navigation, forms, and service pages.'),
+    ('Bahrain', 'Remote WordPress website development and responsive frontend updates for businesses and teams.'),
+)
+
+
+def remote_services_page():
+    lead = ('I’m based in Lahore, Pakistan, and available for remote website and application work with teams in the UK, US, UAE, Oman, Saudi Arabia, and Bahrain.')
+    hero = page_hero('Remote WordPress & Oracle APEX development', lead,
+                     [('Remote services', '')],
+                     actions=btn('/contact.html', 'Contact me') + btn('/projects.html', 'View projects', 'secondary'))
+    services = (
+        ('wordpress', 'WordPress and Elementor', 'Business websites, landing pages, and responsive Elementor layouts.'),
+        ('apex', 'Oracle APEX applications', 'Database-driven forms, reports, dashboards, and search interfaces.'),
+        ('frontend', 'Responsive frontend development', 'Accessible interfaces and reusable components for mobile and desktop.'),
+    )
+    service_cards = ''.join(
+        f'<article class="card topic-card" data-reveal><h3>{e(title)}</h3><p>{e(summary)}</p>'
+        f'<a class="text-link" href="{skill_url(skill)}">Explore skill{icon("arrow-right")}</a></article>'
+        for skill, title, summary in services
+    )
+    market_cards = ''.join(
+        f'<article class="card topic-card" data-reveal><h3>{e(country)}</h3><p>{e(summary)}</p></article>'
+        for country, summary in REMOTE_MARKETS
+    )
+    body = hero + section(f'<div class="card-grid">{service_cards}</div>', 'Remote development services',
+                          sid='remote-development')
+    body += section(f'<div class="card-grid">{market_cards}</div>', 'Countries I serve remotely',
+                    sid='countries', tint=True)
+    body += cta_band('Discuss a remote project', 'Share the pages or features you need, your preferred language, and your timeline.')
+    data = {
+        '@context': 'https://schema.org',
+        '@graph': [person_ld(), {
+            '@type': 'Service', '@id': SITE + 'remote-services.html#service',
+            'name': 'Remote WordPress, frontend and Oracle APEX development',
+            'url': SITE + 'remote-services.html',
+            'serviceType': ['WordPress development', 'Frontend development', 'Oracle APEX development'],
+            'provider': {'@id': SITE + '#shoaib-ahmad'},
+            'areaServed': [{'@type': 'Country', 'name': name} for name, _ in REMOTE_MARKETS],
+        }],
+    }
+    return document('remote-services.html', 'Remote WordPress, Frontend & Oracle APEX Developer | Shoaib Ahmad',
+                    'Remote WordPress, Elementor, frontend and Oracle APEX development for businesses in the UK, US, UAE, Oman, Saudi Arabia and Bahrain.',
+                    body, 'remote-services', ld=data)
+
 
 
 def process_steps():
@@ -798,7 +862,7 @@ def project_page(p):
 
 def contact_page():
     hero = page_hero('Contact me', 'Tell me about your website, WordPress, or Oracle APEX project, or contact me directly by email or phone.',
-                     [('Contact', '')], 'Contact')
+                     [('Contact', '')], 'Contact', actions=btn('/remote-services.html', 'View remote services', 'secondary'))
     topics = ['Website or WordPress', 'Oracle APEX application', 'Frontend or UI work', 'Job opportunity', 'Something else']
     form = (f'<form class="card form" data-draft-form data-address="{PERSON["email"]}" method="post" aria-labelledby="form-title" novalidate>'
             '<h2 id="form-title">Send a message</h2>'
@@ -867,7 +931,7 @@ def build():
     shutil.copyfile(STATIC / 'img' / 'shoaib-ahmad-portrait-720.webp', DIST / 'assets' / 'shoaib-ahmad-portrait.webp')
     pages = {'index.html': home(), 'about.html': about_page(), 'skills.html': skills_page(),
              'experience.html': experience_page(), 'projects.html': projects_page(), 'contact.html': contact_page(),
-             '404.html': not_found_page()}
+             'remote-services.html': remote_services_page(), '404.html': not_found_page()}
     pages.update({f'project-{p["n"]}.html': project_page(p) for p in PROJECTS})
     pages.update({f'skill-{k}.html': skill_page(k) for k in SKILL_ORDER})
     for name, text in pages.items():
