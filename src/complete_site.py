@@ -1,0 +1,429 @@
+"""Apply the portfolio theme and publish the expanded project catalog."""
+from base64 import b64decode
+from html import escape
+from pathlib import Path
+from re import DOTALL, escape as regex_escape, search, sub
+from xml.etree import ElementTree as ET
+
+DIST = Path(__file__).resolve().parents[1] / 'dist'
+SITE = 'https://shoaibdev4.github.io/'
+GITHUB = 'https://github.com/shoaibdev4'
+THEME = '<link rel="stylesheet" href="assets/site-theme.css?v=2">'
+MARKER = '<!-- portfolio-theme-v2 -->'
+
+PROJECTS = (
+    (12, 'Oman Society of Engineers — Professional Bodies', 'WordPress',
+     'A bilingual Elementor page that makes professional body profiles easier to browse.',
+     ('Built responsive cards for names, qualifications, designations, and biographies.',
+      'Organized English and Arabic content and provided expandable biographies for smaller screens.'),
+     'WordPress · Elementor · Bilingual content', None),
+    (13, 'Show and Hide Oracle APEX Regions', 'Enterprise UI',
+     'A worked example of controlling visibility in Oracle APEX with buttons and Dynamic Actions.',
+     ('Configured button-driven Show and Hide actions.',
+      'Documented the page structure, startup behavior, action order, and runtime results.'),
+     'Oracle APEX · Dynamic Actions', f'{GITHUB}/hide-region-width-dynamic-action'),
+    (14, 'CRUD Interface Demo', 'Web application',
+     'A GitHub practice project for managing records through a small web interface.',
+     ('Built a form and a record-management interface.',
+      'Used JavaScript for interactions and included a PHP handler in the source.'),
+     'HTML · CSS · JavaScript · PHP', f'{GITHUB}/CRUD'),
+    (15, 'Restaurant Menu Interface', 'Frontend',
+     'A restaurant menu interface with separate pages for dishes and offers.',
+     ('Built menu pages for starters, pasta, salads, and other categories.',
+      'Used Bootstrap and custom styles to organize navigation and menu cards.'),
+     'HTML · CSS · Bootstrap', f'{GITHUB}/working_cardsweb'),
+)
+
+HOME_SECTIONS = """
+    <!-- expanded-home -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="wrap home-split">
+        <div data-reveal>
+          <p class="kicker">About me</p>
+          <h2 id="about-title">A developer focused on everyday usability</h2>
+          <p class="intro">I work across WordPress, frontend development, and Oracle APEX, with experience building bilingual interfaces, dashboards, and responsive sites.</p>
+          <div class="actions">
+            <a class="button outline" href="about.html">About me ↗</a>
+            <a class="text-link" href="experience.html">View experience ↗</a>
+          </div>
+        </div>
+        <aside class="card" data-reveal aria-label="Professional profile">
+          <h3>Based in Lahore, Pakistan</h3>
+          <p>3+ years of frontend and WordPress development.</p>
+          <p>English and Urdu. I also build bilingual English and Arabic interfaces.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section grid-paper" aria-labelledby="process-title">
+      <div class="wrap">
+        <div class="section-head"><h2 id="process-title">How I work</h2></div>
+        <div class="cards">
+          <article class="card" data-reveal>
+            <h3>Understand the requirements</h3>
+            <p>Map the content, user flows, and actions people need to complete.</p>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Design and build</h3>
+            <p>Build reusable layouts and components that fit the project's platform and content.</p>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Test and refine</h3>
+            <p>Check responsive layouts, navigation, and core interactions before delivery.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="github-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="github-title">GitHub projects</h2>
+          <a class="text-link" href="https://github.com/shoaibdev4">GitHub profile ↗</a>
+        </div>
+        <div class="cards">
+          <article class="card" data-reveal>
+            <h3>Show and Hide Oracle APEX Regions</h3>
+            <p>A practical guide to button-driven Dynamic Actions.</p>
+            <a class="text-link" href="project-13.html">Read the APEX project overview ↗</a>
+          </article>
+          <article class="card" data-reveal>
+            <h3>CRUD Interface Demo</h3>
+            <p>A practice app for record management using JavaScript and PHP.</p>
+            <a class="text-link" href="project-14.html">Explore the CRUD demo ↗</a>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Restaurant Menu Interface</h3>
+            <p>Bootstrap pages for browsing dishes and offers.</p>
+            <a class="text-link" href="project-15.html">Explore the menu interface ↗</a>
+          </article>
+        </div>
+      </div>
+    </section>
+"""
+
+INNER_CSS = """
+:root {
+  --navy: #08213c;
+  --green: #277d2e;
+  --dark-green: #1f6525;
+  --burgundy: #8a1420;
+  --muted: #4a5d73;
+  --border: #c5cfda;
+  --paper: #f3f7f0;
+  --radius: 1rem;
+}
+html { scroll-padding-top: 6rem; }
+body { color: var(--navy); background: white; }
+.site-header, .site-footer, main { overflow-wrap: anywhere; }
+body > .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  max-width: none;
+  min-height: 4.5rem;
+  margin: 0;
+  padding-inline: max(1rem, calc((100% - 74rem) / 2));
+  border-top: 3px solid var(--burgundy);
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+.site-header .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--navy); font-weight: 800; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: none;
+  border-radius: .65rem;
+  background: var(--navy);
+  color: white;
+}
+nav a[aria-current], nav a:hover, a:hover, .accent, .text-link, .page-heading h1 .accent,
+.detail-breadcrumb a, .detail-section-nav a, .detail-hero em { color: var(--burgundy); }
+nav a[aria-current]::after { background: var(--burgundy); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 3px solid var(--burgundy);
+  outline-offset: 3px;
+}
+.site-header .menu-btn { min-height: 2.75rem; color: var(--navy); border-color: var(--border); }
+.header-contact, .button, .filter[aria-pressed=true] {
+  color: #fff;
+  background: var(--green);
+  border: 1px solid var(--green);
+  box-shadow: none;
+}
+.header-contact:hover, .button:hover { background: var(--dark-green); color: white; }
+.button.secondary { color: var(--burgundy); background: white; border: 1px solid var(--burgundy); box-shadow: none; }
+.button.secondary:hover { background: var(--burgundy); color: white; }
+.skip { background: var(--navy); }
+.page-heading, .detail-hero {
+  margin-block: 1.25rem 2rem;
+  padding: clamp(1.1rem, 5vw, 3.6rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  background-image: linear-gradient(#277d2e12 1px, transparent 1px), linear-gradient(90deg, #277d2e12 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.page-heading h1, .detail-hero h1 { color: var(--navy); font-size: clamp(2rem, 5.5vw, 4rem); }
+.page-heading .eyebrow, .eyebrow, .section-kicker, .detail-hero .pill, .pill {
+  color: var(--dark-green);
+  background: #eaf3e6;
+  border-color: #dce6d5;
+}
+.panel, .compact-project, .detail-at-a-glance, .detail-section-nav, .detail-chip, .table-scroll, .demo-card,
+.technology-card, .enquiry-form, .component-form {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: white;
+  box-shadow: none;
+}
+.compact-project:hover, .compact-project:focus-within { border-color: var(--green); }
+.compact-project > a > span, .detail-section-nav a:hover, .detail-chip strong { color: var(--dark-green); }
+.detail-section-nav { position: static; }
+.detail-hero::before { content: none; }
+.profile-photo { aspect-ratio: 1; object-fit: cover; mix-blend-mode: normal; }
+.contact-compose { margin-bottom: clamp(2rem, 7vw, 5rem); }
+.contact-compose h2 { margin-bottom: .75rem; font-size: 1.6rem; font-weight: 750; }
+.contact-compose > p { margin-bottom: 1rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .inner-reveal { animation: inner-rise .4s ease-out both; }
+  @keyframes inner-rise { from { opacity: .6; translate: 0 10px; } }
+}
+.cta, .project-enquiry { border: 1px solid var(--border); border-radius: var(--radius); }
+.cta, .project-enquiry { background: var(--paper); }
+.cta h2 em, .project-enquiry h2 em { color: var(--burgundy); }
+.cta-art { display: none; }
+.cta { grid-template-columns: 1fr; }
+.muted, .footer-main a, .footer-main p, .footer-bottom { color: var(--muted); }
+.site-footer { background: #f2f5f8; border-top: 1px solid var(--border); }
+.site-footer .brand-mark { display: inline-grid; margin-right: .5rem; }
+.case-body { display: grid; gap: 1.25rem; margin-block: 0 3rem; }
+.case-body .panel { padding: clamp(1rem, 4vw, 2rem); }
+.case-body h2 { color: var(--navy); font-size: 1.5rem; font-weight: 750; margin-bottom: .65rem; }
+.case-body ul { list-style: disc; padding-left: 1.2rem; }
+.case-body .detail-actions { margin-top: 1rem; }
+.detail-main, .detail-main > *, .detail-hero > *, .detail-section > *, .grid > * { min-width: 0; }
+@media (max-width: 767px) {
+  html { scroll-padding-top: 5rem; }
+  body > .site-header { min-height: 4rem; flex-wrap: wrap; gap: .6rem; padding: .55rem .8rem !important; }
+  .site-header nav { gap: .4rem 1rem; }
+  .site-header nav a { padding-block: .45rem; }
+  .detail-hero, .page-heading { padding: 1rem; }
+  .detail-main, main.max-w-7xl { padding-inline: .85rem; }
+  .panel { padding: 1rem; }
+  .detail-actions { flex-wrap: wrap; }
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .compact-project:hover, .button:hover { transform: none; }
+}
+"""
+
+HOME_CSS = """
+    .hero-image.portrait { width: min(100%, 26rem); justify-self: center; aspect-ratio: 1; object-fit: cover; }
+    .home-split { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); }
+    .home-split .kicker { margin-bottom: .5rem; }
+    @media (max-width: 45rem) { .home-split { grid-template-columns: minmax(0, 1fr); } }
+"""
+
+
+def read(name):
+    return (DIST / name).read_text(encoding='utf-8')
+
+
+def write(name, content):
+    (DIST / name).write_text(content, encoding='utf-8')
+
+
+def inner_theme(html, name):
+    if MARKER in html:
+        return html
+    html = html.replace('assets/app.js?v=details-icons-v11', 'assets/app.js?v=portfolio-v2')
+    html = html.replace('</head>', f'{THEME}{MARKER}</head>', 1)
+    html = html.replace('content="#ffffff" name="theme-color"', 'content="#08213c" name="theme-color"')
+    html = sub(r'(<a aria-label="Shoaib Ahmad home" class="brand" href=")index.html(">).*?</a>',
+               r'\1./\2<span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad</a>', html, count=1)
+    html = html.replace('href="index.html"', 'href="./"')
+    html = sub(r'<img alt="Shoaib Ahmad personal logo"[^>]+/>',
+               '<strong><span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad</strong>', html)
+    html = html.replace('id="menu">Menu +', 'id="menu" type="button">Menu')
+    if name in ('about', 'skills', 'experience', 'projects', 'contact'):
+        titles = {'about': 'About me', 'skills': 'Technical skills', 'experience': 'Professional experience',
+                  'projects': 'Project archive', 'contact': 'Contact me'}
+        html = sub(r'(<section class="page-heading">)<p class="eyebrow">.*?</p><h1[^>]*>.*?</h1>',
+                   lambda match: f'{match[1]}<h1>{titles[name]}</h1>', html, count=1, flags=DOTALL)
+    return html
+
+
+def case_page(project, base):
+    number, title, category, summary, details, tools, url = project
+    filename = f'project-{number}.html'
+    nav = base[base.index('<header'):base.index('<main')].replace(
+        'aria-current="page" href="projects.html"', 'href="projects.html"')
+    footer = base[base.index('<footer'):base.index('</footer>') + len('</footer>')]
+    name, desc = escape(title), escape(summary)
+    anchor = f'<a class="button" href="{escape(url)}">View GitHub repository ↗</a>' if url else ''
+    points = ''.join(f'<li>{escape(point)}</li>' for point in details)
+    return f"""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{name} | Shoaib Ahmad</title>
+<meta name="description" content="{desc}"><meta name="theme-color" content="#08213c">
+<link rel="canonical" href="{SITE}{filename}"><meta property="og:url" content="{SITE}{filename}">
+<meta property="og:title" content="{name} | Shoaib Ahmad"><meta property="og:description" content="{desc}">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css?v=portfolio-v2">{THEME}{MARKER}
+<script src="assets/app.js?v=portfolio-v2" defer></script>
+</head><body><a class="skip" href="#main">Skip to content</a>
+{nav}
+<main class="max-w-7xl mx-auto px-6" id="main">
+<nav class="detail-breadcrumb" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><a href="projects.html">Projects</a><span aria-hidden="true">/</span><span aria-current="page">{name}</span></nav>
+<section class="page-heading"><h1>{name}</h1><p class="muted mt-6">{desc}</p>
+<div class="detail-actions">{anchor}<a class="button secondary" href="projects.html">All projects</a></div></section>
+<section class="case-body" aria-label="Project details">
+<div class="panel"><h2>Project highlights</h2><ul>{points}</ul></div>
+<div class="panel"><h2>Technology</h2><p>{escape(tools)}</p></div>
+</section></main>{footer}</body></html>
+"""
+
+
+def add_listings(html):
+    if 'href="project-12.html"' in html:
+        return html
+    cards = []
+    for number, title, category, *_ in PROJECTS:
+        cards.append(f'<article class="project compact-project" data-category="{category}">'
+                     f'<a href="project-{number}.html"><h2>{escape(title)}</h2><span aria-hidden="true">↗</span></a></article>')
+    html = html.replace('</article></section><section class="cta', '</article>' + ''.join(cards) + '</section><section class="cta', 1)
+    html = html.replace('>11 projects</p>', '>15 projects</p>')
+    return html.replace('Explore every project from my CV, one by one. Choose a category or open a project to learn more.',
+                        'Browse client websites, business applications, and GitHub projects. Filter by category or open a project to see the details.')
+
+
+def add_live_link(html, url):
+    if url in html:
+        return html
+    link = f'<a class="button secondary" href="{url}">Visit live website ↗</a>'
+    return html.replace('<div class="detail-actions">', '<div class="detail-actions">' + link, 1)
+
+
+def update_sitemap():
+    path = DIST / 'sitemap.xml'
+    namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    ET.register_namespace('', namespace)
+    tree = ET.parse(path)
+    root = tree.getroot()
+    tag = '{' + namespace + '}'
+    urls = {node.text for node in root.iter(tag + 'loc')}
+    for number, *_ in PROJECTS:
+        url = f'{SITE}project-{number}.html'
+        if url not in urls:
+            item = ET.SubElement(root, tag + 'url')
+            ET.SubElement(item, tag + 'loc').text = url
+    ET.indent(tree)
+    tree.write(path, encoding='utf-8', xml_declaration=True)
+
+
+def main():
+    write('assets/site-theme.css', INNER_CSS.lstrip())
+    home = read('index.html')
+    portrait = Path(__file__).with_name('portrait.webp.base64')
+    portrait_url = 'assets/shoaib-ahmad-portrait.webp'
+    if portrait.exists():
+        (DIST / portrait_url).write_bytes(b64decode(portrait.read_text(encoding='ascii')))
+        home = home.replace(SITE + 'assets/workspace-3d.webp', SITE + portrait_url)
+        home = home.replace(
+            'class="hero-image" src="assets/workspace-3d.webp" alt="" width="768" height="512"',
+            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="1024" height="1024"'
+        )
+    if '<!-- expanded-home -->' not in home:
+        home = home.replace('  </style>', HOME_CSS + '  </style>', 1)
+        cta = '    <section class="section" aria-labelledby="contact-title">'
+        home = home.replace(cta, HOME_SECTIONS + '\n' + cta, 1)
+        home = home.replace('Visa consultancy website</h3>', 'AD-WISE Study Visa Consultancy</h3>')
+        home = home.replace('for the visa consultancy website', 'for AD-WISE Study Visa Consultancy')
+        view = '<a class="text-link" href="https://github.com/shoaibdev4/hide-region-width-dynamic-action">View GitHub tutorial <span aria-hidden="true">↗</span></a>'
+        featured = '<p class="category">WordPress · Elementor</p>\n            <h3>Oman Society of Engineers</h3>\n            <p>A bilingual directory of professional bodies with profile cards and expandable biographies.</p>\n            <a class="text-link" href="project-12.html">Case study <span class="sr-only">for Oman Society of Engineers</span> <span aria-hidden="true">↗</span></a>'
+        home = sub(r'<p class="category">GitHub · Oracle APEX</p>.*?' + regex_escape(view), lambda _: featured, home, count=1, flags=DOTALL)
+    write('index.html', home)
+
+    for path in sorted(DIST.glob('*.html')):
+        if path.stem in ('index', '404'):
+            continue
+        html = inner_theme(read(path.name), path.stem)
+        if path.stem in ('projects', 'project-9'):
+            html = sub(r'(?<!Helpknx — )Job Application Platform', 'Helpknx — Job Application Platform', html)
+        if path.stem in ('projects', 'project-5'):
+            html = html.replace('Visa Consultancy Website', 'AD-WISE Study Visa Consultancy')
+        if path.stem == 'about' and portrait.exists():
+            html = sub(
+                r'<img alt="[^"]+" class="about-visual"[^>]+/>',
+                f'<img class="about-visual profile-photo" alt="Shoaib Ahmad wearing a black outfit" src="{portrait_url}" width="1024" height="1024">',
+                html, count=1,
+            )
+        if path.stem == 'project-4':
+            html = add_live_link(html, 'https://zahidamedicalcomplex.com/')
+        if path.stem == 'project-5':
+            html = add_live_link(html, 'https://adwiseconsultant.com/')
+        if path.stem == 'projects':
+            html = add_listings(html)
+        if path.stem == 'contact':
+            html = sub(r'<section class="cta cta-white">.*?</section>', '', html, count=1, flags=DOTALL)
+            if 'id="contact-compose"' not in html:
+                form = search(r'<form class="enquiry-form".*?</form>', read('project-1.html'), DOTALL)[0]
+                form = sub(r'data-topic="[^"]+"', 'data-topic="Portfolio enquiry"', form, count=1)
+                section = ('<section class="contact-compose" id="contact-compose" aria-labelledby="contact-compose-title">'
+                           '<h2 id="contact-compose-title">Tell me about your project</h2>'
+                           '<p>Prepare a draft to review and send from your email app.</p>' + form + '</section>')
+                html = html.replace('</main>', section + '</main>', 1)
+        write(path.name, html)
+
+    base = read('projects.html')
+    for project in PROJECTS:
+        write(f'project-{project[0]}.html', case_page(project, base))
+
+    write('404.html', f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Page not found | Shoaib Ahmad</title>
+<link rel="stylesheet" href="/assets/styles.css?v=portfolio-v2">
+<link rel="stylesheet" href="/assets/site-theme.css?v=2">
+</head><body><main class="max-w-7xl mx-auto px-6" id="main">
+<section class="page-heading"><h1>Page not found</h1><p class="muted mt-6">The address may have changed.</p>
+<div class="detail-actions mt-6"><a class="button" href="/">Back to homepage</a><a class="button secondary" href="/projects.html">Browse projects</a></div>
+</section></main></body></html>
+""")
+    update_sitemap()
+    app = read('assets/app.js')
+    if 'Portfolio mobile navigation' not in app:
+        app += """
+// Portfolio mobile navigation
+menu?.addEventListener('click', () => {
+  menu.textContent = menu.getAttribute('aria-expanded') === 'true' ? 'Close menu' : 'Menu';
+});
+menu?.closest('header').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    menu.click();
+    menu.focus();
+  }
+});
+
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('inner-reveal');
+        observer.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.1 });
+  document.querySelectorAll('main .panel, main .compact-project, main .detail-section').forEach(element => observer.observe(element));
+}
+"""
+        write('assets/app.js', app)
+
+
+if __name__ == '__main__':
+    main()
