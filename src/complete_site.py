@@ -254,6 +254,172 @@ def skill_card(key, i=0):
 
 
 # ---------------------------------------------------------------- chrome
+AR_OM = {
+    'Home': 'الرئيسية', 'About': 'نبذة عني', 'About me': 'نبذة عني',
+    'Skills': 'المهارات', 'Experience': 'الخبرة', 'Projects': 'المشاريع',
+    'Contact': 'التواصل', 'Contact me': 'تواصل معي', 'Menu': 'القائمة', 'Close': 'إغلاق',
+    'Main': 'القائمة الرئيسية', 'Footer': 'روابط التذييل', 'Explore': 'استكشف',
+    'Back to top': 'العودة إلى الأعلى', 'Skip to main content': 'انتقل إلى المحتوى الرئيسي',
+    'Shoaib Ahmad': 'شعيب أحمد', 'Shoaib Ahmad — home': 'شعيب أحمد — الرئيسية',
+    'Portrait of Shoaib Ahmad wearing a black outfit': 'صورة شعيب أحمد بملابس سوداء',
+    'Call Shoaib': 'اتصل بشعيب', 'Email': 'البريد الإلكتروني', 'Phone': 'الهاتف',
+    'Lahore, Pakistan': 'لاهور، باكستان', 'Location': 'الموقع', 'Education': 'التعليم',
+    'Languages': 'اللغات', 'English and Urdu': 'الإنجليزية والأردية',
+    'View projects': 'عرض المشاريع', 'See the projects': 'عرض المشاريع', 'All projects': 'جميع المشاريع',
+    'Featured work': 'أعمال مختارة', 'Selected projects': 'مشاريع مختارة', 'Portfolio': 'معرض الأعمال',
+    'What I worked on': 'مساهمتي في المشروع', 'View case study': 'عرض تفاصيل المشروع',
+    'Read case study': 'اقرأ تفاصيل المشروع', 'Case study': 'تفاصيل المشروع',
+    'Visit live site': 'زيارة الموقع', 'Visit live website': 'زيارة الموقع', 'Live site': 'الموقع المباشر',
+    'View source on GitHub': 'عرض الكود على GitHub', 'GitHub repository': 'مستودع GitHub',
+    'Source': 'الكود المصدري', 'What I work with': 'الأدوات التي أستخدمها', 'All skills': 'جميع المهارات',
+    'More about me': 'المزيد عني', 'View experience': 'عرض الخبرة', 'How I work': 'طريقة عملي',
+    'Process': 'مراحل العمل', 'Selected GitHub work': 'أعمال مختارة من GitHub', 'Open source': 'مفتوح المصدر',
+    'GitHub profile': 'حساب GitHub', 'Let’s talk about your project': 'خلّنا نتكلم عن مشروعك',
+    'Go to contact form': 'فتح نموذج التواصل', 'Filter by category': 'التصفية حسب الفئة',
+    'All': 'الكل', 'all categories': 'جميع الفئات', 'Enterprise UI': 'واجهات الأعمال',
+    'Web application': 'تطبيق ويب', 'Frontend': 'واجهات أمامية',
+    'No projects in this category.': 'لا توجد مشاريع في هذه الفئة.',
+    'Overview': 'نظرة عامة', 'The project': 'المشروع', 'Purpose': 'هدف المشروع',
+    'At a glance': 'لمحة سريعة', 'Category': 'الفئة', 'Technologies': 'التقنيات',
+    'Focus': 'التركيز', 'Links': 'الروابط', 'Features and technology': 'المزايا والتقنيات',
+    'Details': 'التفاصيل', 'Key features': 'المزايا الرئيسية', 'Technology': 'التقنية',
+    'How it was used': 'كيف استُخدمت', 'Related skills': 'مهارات ذات صلة',
+    'Previous project': 'المشروع السابق', 'Next project': 'المشروع التالي',
+    'Send a message': 'أرسل رسالة', 'Your message': 'رسالتك', 'Your name': 'اسمك',
+    'Email address': 'عنوان البريد الإلكتروني', '(required)': '(مطلوب)', 'Topic': 'الموضوع',
+    'Project details': 'تفاصيل المشروع', 'Open email draft': 'افتح مسودة البريد',
+    'Contact directly': 'تواصل مباشرة', 'Email me directly': 'راسلني مباشرة',
+    'Website or WordPress': 'موقع ويب أو ووردبريس', 'Oracle APEX application': 'تطبيق Oracle APEX',
+    'Frontend or UI work': 'تطوير الواجهات', 'Job opportunity': 'فرصة عمل', 'Something else': 'موضوع آخر',
+    'Page not found': 'الصفحة غير موجودة', 'Back to home': 'العودة إلى الرئيسية',
+    'Frontend, WordPress & Oracle APEX developer': 'مطوّر واجهات أمامية وووردبريس وOracle APEX',
+    'I build responsive WordPress websites, Oracle APEX business applications, and custom frontend interfaces that help visitors and staff find what they need quickly.':
+        'أطوّر مواقع ووردبريس متجاوبة، وتطبيقات أعمال باستخدام Oracle APEX، وواجهات مخصّصة تساعد الزوار والموظفين في الوصول إلى ما يحتاجونه بسرعة.',
+    'I’m Shoaib Ahmad, a frontend and WordPress developer in Lahore, Pakistan, with 3+ years of experience building responsive websites, dashboards, and web application interfaces.':
+        'أنا شعيب أحمد، مطوّر واجهات أمامية وووردبريس من لاهور، باكستان. لدي أكثر من ثلاث سنوات من الخبرة في بناء مواقع متجاوبة ولوحات معلومات وواجهات لتطبيقات الويب.',
+    'The tools I use to build business websites, database-driven applications, and responsive interfaces. Each skill page explains what the technology is for and shows related work.':
+        'الأدوات التي أستخدمها لبناء مواقع الأعمال والتطبيقات المرتبطة بقواعد البيانات والواجهات المتجاوبة. تشرح كل صفحة مهارة استخدام التقنية وتعرض الأعمال المرتبطة بها.',
+    '3+ years building responsive websites, WordPress sites, and Oracle APEX application screens.':
+        'أكثر من ثلاث سنوات في بناء مواقع متجاوبة ومواقع ووردبريس وواجهات تطبيقات Oracle APEX.',
+    'Client websites, business applications, and GitHub projects. Filter by category, then open a project to see what it does, what I built, and the technologies involved.':
+        'مواقع عملاء وتطبيقات أعمال ومشاريع GitHub. اختر فئة، ثم افتح المشروع لمعرفة هدفه ومساهمتي فيه والتقنيات المستخدمة.',
+    'Tell me about your website, WordPress, or Oracle APEX project, or contact me directly by email or phone.':
+        'خبرني عن مشروع موقعك أو ووردبريس أو Oracle APEX، أو تواصل معي مباشرة بالبريد الإلكتروني أو الهاتف.',
+    'This form opens your email app.': 'يفتح هذا النموذج تطبيق البريد الإلكتروني.',
+    'It prepares a draft addressed to me. Nothing is sent until you press send in your email app.':
+        'يجهّز مسودة رسالة موجّهة إليّ. تبقى المسودة في تطبيق البريد حتى تضغط على إرسال.',
+    'So I can reply to you.': 'حتى أتمكّن من الرد عليك.',
+    'What you want to build, your timeline, and any links. At least 10 characters.':
+        'اذكر ما ترغب في بنائه والمدة المطلوبة وأي روابط. اكتب 10 أحرف على الأقل.',
+    'Frontend, WordPress, and Oracle APEX developer based in Lahore, Pakistan.':
+        'مطوّر واجهات أمامية وووردبريس وOracle APEX، مقيم في لاهور، باكستان.',
+    'Client websites and business applications, with what each one does and what I built.':
+        'مواقع للعملاء وتطبيقات للأعمال، مع شرح وظيفة كل مشروع ومساهمتي فيه.',
+    'Each skill links to a page with practical examples and related projects.':
+        'لكل مهارة صفحة تعرض أمثلة عملية ومشاريع مرتبطة بها.',
+}
+
+LANGUAGE_CSS = """
+.language-switch { display: flex; gap: .25rem; margin-inline-start: .45rem; }
+.language-switch[hidden] { display: none; }
+.language-switch button {
+  padding: .35rem .55rem; min-height: 2.75rem; background: white; color: #192334;
+  border: 1px solid var(--line-strong); border-radius: 8px; font: 650 .85rem system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap;
+}
+.language-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+.language-switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[dir="rtl"] .site-nav a.nav-cta { margin-inline: .35rem 0; margin-left: 0; }
+[dir="rtl"] .portrait-call-number, [dir="rtl"] .footer-contact a[href^="tel:"],
+[dir="rtl"] .contact-card[href^="tel:"] { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .project-card p[lang="en"], [dir="rtl"] .prose p[lang="en"] { text-align: start; }
+@media (min-width: 52.01rem) and (max-width: 66rem) {
+  .site-nav a { padding-inline: .4rem; }
+  .language-switch { margin-inline-start: .2rem; }
+  .language-switch button { padding-inline: .4rem; }
+}
+@media (max-width: 52rem) {
+  .language-switch { margin: .5rem 0 0; }
+  [dir="rtl"] .js .site-nav a[aria-current],
+  .js[dir="rtl"] .site-nav a[aria-current] { box-shadow: inset -3px 0 0 var(--accent); }
+}
+"""
+
+LANGUAGE_JS = r"""
+(() => {
+  const controls = document.querySelector('.language-switch');
+  const dictionary = JSON.parse(document.querySelector('#ar-om-translations').textContent);
+  const originals = new WeakMap();
+  const rendered = new WeakMap();
+  const attributes = new WeakMap();
+  let language = 'en';
+
+  function arabic(value) {
+    if (Object.hasOwn(dictionary, value)) return dictionary[value];
+    let match = value.match(/^Showing (\d+) of (\d+) projects \((.+)\)$/);
+    if (match) return `عرض ${match[1]} من أصل ${match[2]} مشروعًا (${dictionary[match[3]] ?? match[3]})`;
+    match = value.match(/^All (\d+) projects$/);
+    if (match) return `عرض جميع المشاريع (${match[1]})`;
+    match = value.match(/^(\d+) projects$/);
+    if (match) return `${match[1]} مشروعًا`;
+    return value;
+  }
+
+  function updateText(node) {
+    if (node.parentElement?.closest('.language-switch, script, style, svg, code, textarea, noscript')) return;
+    const value = node.nodeValue;
+    if (!value.trim()) return;
+    if (!originals.has(node) || rendered.get(node) !== value) originals.set(node, value);
+    const source = originals.get(node);
+    const key = source.trim();
+    const next = language === 'ar-OM' ? source.replace(key, () => arabic(key)) : source;
+    rendered.set(node, next);
+    if (value !== next) node.nodeValue = next;
+  }
+
+  function apply(next) {
+    language = next === 'ar-OM' ? 'ar-OM' : 'en';
+    const isArabic = language === 'ar-OM';
+    document.documentElement.lang = language;
+    document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) updateText(walker.currentNode);
+    for (const element of document.querySelectorAll('[aria-label], img[alt]')) {
+      if (element.closest('.language-switch')) continue;
+      const name = element.hasAttribute('aria-label') ? 'aria-label' : 'alt';
+      if (!attributes.has(element)) attributes.set(element, element.getAttribute(name));
+      const source = attributes.get(element);
+      element.setAttribute(name, isArabic ? arabic(source) : source);
+    }
+    for (const button of controls.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.lang === language));
+    }
+  }
+
+  let initial = 'en';
+  try { initial = localStorage.getItem('portfolio-language') || 'en'; } catch {}
+  apply(initial);
+  controls.hidden = false;
+  controls.addEventListener('click', event => {
+    const button = event.target.closest('button[data-lang]');
+    if (!button) return;
+    apply(button.dataset.lang);
+    try { localStorage.setItem('portfolio-language', language); } catch {}
+  });
+
+  const dynamic = new MutationObserver(records => {
+    for (const { target } of records) {
+      if (target.nodeType === Node.TEXT_NODE) updateText(target);
+      else for (const node of target.childNodes) if (node.nodeType === Node.TEXT_NODE) updateText(node);
+    }
+  });
+  for (const element of document.querySelectorAll('.nav-toggle-label, [data-project-count], [data-draft-status]')) {
+    dynamic.observe(element, { childList: true, characterData: true, subtree: true });
+  }
+})();
+"""
+
+
 def header(current):
     links = []
     for key, text, href in NAV:
@@ -268,7 +434,11 @@ def header(current):
             '<a class="brand" href="/"><img src="/assets/logo.svg?v=' + V + '" alt="Shoaib Ahmad — home" width="190" height="46"></a>'
             '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">'
             + icon('menu') + '<span class="nav-toggle-label">Menu</span></button>'
-            '<nav id="site-nav" class="site-nav" aria-label="Main"><ul>' + ''.join(links) + '</ul></nav>'
+            '<nav id="site-nav" class="site-nav" aria-label="Main"><ul>' + ''.join(links)
+            + '<li class="language-switch" role="group" aria-label="Language / اللغة" hidden>'
+            '<button type="button" data-lang="en" lang="en" dir="ltr" aria-pressed="true">English</button>'
+            '<button type="button" data-lang="ar-OM" lang="ar-OM" dir="rtl" aria-pressed="false">العربية (عُمان)</button>'
+            '</li></ul></nav>'
             '</div></header>')
 
 
@@ -328,6 +498,7 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={V}">
 <link rel="stylesheet" href="/assets/styles.css?v={V}">
 {portrait_style}
+<style>{LANGUAGE_CSS}</style>
 <script src="/assets/site.js?v={V}" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>
@@ -338,6 +509,8 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 {body}
 </main>
 {footer()}
+<script type="application/json" id="ar-om-translations">{json.dumps(AR_OM, ensure_ascii=False)}</script>
+<script>{LANGUAGE_JS}</script>
 </body>
 </html>
 """
