@@ -86,7 +86,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .contact-compose > p { margin-bottom: 1rem; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .inner-reveal { animation: inner-rise .4s ease-out both; }
-  @keyframes inner-rise { from { opacity: .6; translate: 0 10px; } }
+  @keyframes inner-rise { from { translate: 0 10px; } }
 }
 .cta, .project-enquiry { border: 1px solid var(--border); border-radius: var(--radius); }
 .cta, .project-enquiry { background: var(--paper); }
@@ -111,6 +111,27 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .detail-main, main.max-w-7xl { padding-inline: .85rem; }
   .panel { padding: 1rem; }
   .detail-actions { flex-wrap: wrap; }
+}
+.cta > div > p, .site-footer .footer-bottom p, .site-footer .footer-bottom span,
+.detail-breadcrumb > span:last-child, .detail-preview-bar > span, .detail-at-a-glance dt,
+.technology-table tbody td, .demo-stats > div > span, .form-note, .component-form .form-note,
+.reset-demo, .table-search-label, .remove-component, .project-enquiry .form-note {
+  color: #4a5d73;
+}
+.technology-table tbody td a, .draft-fallback a, .enquiry-form noscript a {
+  color: var(--burgundy);
+  text-decoration: underline;
+}
+.enquiry-form .form-note, .component-form .form-note { color: #4a5d73 !important; }
+.draft-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.draft-fields:disabled { display: none; }
+.draft-fallback { margin-top: .75rem; }
+.enquiry-form:has(.draft-fields:disabled) .draft-fallback { display: none; }
+.detail-pagination { margin-bottom: 2rem; flex-wrap: wrap; }
+@media (max-width: 767px) {
+  body:not(.menu-enhanced) .site-header { position: static; }
+  body:not(.menu-enhanced) .site-header nav { display: flex; }
+  body:not(.menu-enhanced) .site-header .menu-btn { display: none; }
 }
 @media (hover: none), (prefers-reduced-motion: reduce) {
   .compact-project:hover, .button:hover { transform: none; }
