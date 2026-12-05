@@ -1,11 +1,11 @@
 :root {
-  --navy: #08213c;
-  --green: #277d2e;
-  --dark-green: #1f6525;
-  --burgundy: #8a1420;
-  --muted: #4a5d73;
-  --border: #c5cfda;
-  --paper: #f3f7f0;
+  --navy: #12211e;
+  --green: #28634f;
+  --dark-green: #1e503f;
+  --burgundy: #28634f;
+  --muted: #47554f;
+  --border: #ccd8d0;
+  --paper: #f6f4ed;
   --radius: 1rem;
 }
 html { scroll-padding-top: 6rem; }
@@ -59,14 +59,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background-color: var(--paper);
-  background-image: linear-gradient(#277d2e12 1px, transparent 1px), linear-gradient(90deg, #277d2e12 1px, transparent 1px);
+  background-image: linear-gradient(#28634f12 1px, transparent 1px), linear-gradient(90deg, #28634f12 1px, transparent 1px);
   background-size: 28px 28px;
 }
 .page-heading h1, .detail-hero h1 { color: var(--navy); font-size: clamp(2rem, 5.5vw, 4rem); }
 .page-heading .eyebrow, .eyebrow, .section-kicker, .detail-hero .pill, .pill {
   color: var(--dark-green);
-  background: #eaf3e6;
-  border-color: #dce6d5;
+  background: #edf3ee;
+  border-color: #d9e4db;
 }
 .panel, .compact-project, .detail-at-a-glance, .detail-section-nav, .detail-chip, .table-scroll, .demo-card,
 .technology-card, .enquiry-form, .component-form {
@@ -94,7 +94,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .cta-art { display: none; }
 .cta { grid-template-columns: 1fr; }
 .muted, .footer-main a, .footer-main p, .footer-bottom { color: var(--muted); }
-.site-footer { background: #f2f5f8; border-top: 1px solid var(--border); }
+.site-footer { background: #f6f4ed; border-top: 1px solid var(--border); }
 .site-header .brand img, .site-footer .portfolio-logo { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
 .case-body { display: grid; gap: 1.25rem; margin-block: 0 3rem; }
 .case-body .panel { padding: clamp(1rem, 4vw, 2rem); }
@@ -116,13 +116,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .detail-breadcrumb > span:last-child, .detail-preview-bar > span, .detail-at-a-glance dt,
 .technology-table tbody td, .demo-stats > div > span, .form-note, .component-form .form-note,
 .reset-demo, .table-search-label, .remove-component, .project-enquiry .form-note {
-  color: #4a5d73;
+  color: #47554f;
 }
 .technology-table tbody td a, .draft-fallback a, .enquiry-form noscript a {
   color: var(--burgundy);
   text-decoration: underline;
 }
-.enquiry-form .form-note, .component-form .form-note { color: #4a5d73 !important; }
+.enquiry-form .form-note, .component-form .form-note { color: #47554f !important; }
 .draft-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .draft-fields:disabled { display: none; }
 .draft-fallback { margin-top: .75rem; }
@@ -136,3 +136,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 @media (hover: none), (prefers-reduced-motion: reduce) {
   .compact-project:hover, .button:hover { transform: none; }
 }
+
+body > .site-header { border-top-width: 2px; }
+.page-heading, .detail-hero { background-image: none; }
+.compact-project, .panel { border-color: var(--border); }
+.detail-preview-card, .detail-at-a-glance, .technology-table, .ui-demo, .project-enquiry {
+  --blue: var(--green);
+}
+.detail-preview-card, .project-enquiry, .detail-at-a-glance { background: #f6f4ed; }
+.detail-orbit { border-color: var(--border); }
+.profile-photo { max-width: 350px; margin-inline: auto; }
+.page-heading > p.muted, .detail-hero > div > p:not(.eyebrow),
+.detail-preview-body .preview-identity > span:last-child, .detail-section .detail-source-note { color: #47554f !important; }
+.detail-section-nav, .detail-pagination { gap: .65rem; }
+.detail-section-nav a, .detail-pagination a, .draft-fallback a { color: var(--dark-green); }
+a:focus-visible, button:focus-visible { scroll-margin-block: .5rem; }
