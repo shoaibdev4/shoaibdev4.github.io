@@ -490,23 +490,174 @@ def refresh_home(html):
     return html
 
 
+COBALT_PALETTE = {
+    '#12211e': '#192334',
+    '#28634f': '#2454c6',
+    '#1e503f': '#1b42a5',
+    '#47554f': '#435169',
+    '#ccd8d0': '#d5deec',
+    '#f6f4ed': '#f8f6f0',
+    '#edf3ee': '#eef3ff',
+    '#d9e4db': '#d8e3ff',
+}
+
+NAV_LINKS = (
+    ('index', 'Home', '/'),
+    ('about', 'About', '/about.html'),
+    ('skills', 'Skills', '/skills.html'),
+    ('experience', 'Experience', '/experience.html'),
+    ('projects', 'Projects', '/projects.html'),
+    ('contact', 'Contact', '/contact.html'),
+)
+
+NAV_CSS = """
+#portfolio-header {
+  position: sticky; top: 0; z-index: 20; width: 100%; min-height: 0;
+  margin: 0; padding: 0 !important; background: #fff; border: 0;
+  border-top: 2px solid #2454c6; border-bottom: 1px solid #d5deec; box-sizing: border-box; color: #192334;
+  font: 600 15px/1.35 system-ui, sans-serif;
+}
+#portfolio-header *, #portfolio-header *::before, #portfolio-header *::after { box-sizing: border-box; }
+#portfolio-header .portfolio-header-inner {
+  width: min(74rem, calc(100% - clamp(1.5rem, 7vw, 6rem))); margin: 0 auto; min-height: 4.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.75rem;
+}
+#portfolio-header .portfolio-brand { display: inline-flex; align-items: center; min-width: 0; flex: none; padding: 0; }
+#portfolio-header .portfolio-brand img { display: block; width: clamp(8.4rem, 16vw, 11.875rem); height: auto; }
+#portfolio-header nav { display: flex; flex-wrap: wrap; width: auto; align-items: center; gap: .25rem; margin: 0; padding: 0; font: inherit; }
+#portfolio-header a, #portfolio-header button { font: inherit; letter-spacing: normal; text-decoration: none; text-transform: none; }
+#portfolio-header nav a, #portfolio-header button {
+  position: static; display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .7rem;
+  color: #192334; background: transparent; border: 1px solid transparent; border-radius: .45rem;
+}
+#portfolio-header nav a::after { display: none; }
+#portfolio-header nav a[aria-current], #portfolio-header nav a:hover { color: #1b42a5; background: #eef3ff; }
+#portfolio-header nav a.portfolio-contact { color: white; background: #2454c6; }
+#portfolio-header nav a.portfolio-contact:hover, #portfolio-header nav a.portfolio-contact[aria-current] { background: #1b42a5; color: white; }
+#portfolio-header button { border-color: #d5deec; cursor: pointer; }
+#portfolio-header :focus-visible { outline: 3px solid #2454c6; outline-offset: 2px; }
+#portfolio-header [hidden] { display: none !important; }
+html { scroll-padding-top: 5.5rem; }
+@media (max-width: 52rem) {
+  #portfolio-header .portfolio-header-inner { flex-wrap: wrap; padding-block: .6rem; min-height: 4rem; }
+  #portfolio-header nav { width: 100%; }
+  #portfolio-header:not([data-enhanced]) { position: static; }
+}
+"""
+
+NAV_JS = """
+(() => {
+  const header = document.querySelector('#portfolio-header');
+  const toggle = header.querySelector('button');
+  const nav = header.querySelector('nav');
+  const mobile = matchMedia('(max-width: 52rem)');
+
+  function setOpen(open) {
+    nav.hidden = mobile.matches && !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Close menu' : 'Menu';
+  }
+
+  function sync() {
+    const focusInNav = nav.contains(document.activeElement);
+    toggle.hidden = !mobile.matches;
+    setOpen(false);
+    if (mobile.matches && focusInNav) toggle.focus();
+  }
+
+  header.dataset.enhanced = '';
+  sync();
+  mobile.addEventListener('change', sync);
+  toggle.addEventListener('click', () => setOpen(nav.hidden));
+  header.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobile.matches && !nav.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+})();
+"""
+
+
+def apply_cobalt(content):
+    for previous, current in COBALT_PALETTE.items():
+        content = content.replace(previous, current)
+    return content
+
+
+def shared_header(page):
+    current = ('projects' if page.startswith('project-') else
+               'skills' if page.startswith('skill-') else page)
+    links = []
+    for key, text, href in NAV_LINKS:
+        state = f' aria-current="{"page" if current == page else "location"}"' if key == current else ''
+        cls = ' class="portfolio-contact"' if key == 'contact' else ''
+        links.append(f'<a href="{href}"{cls}{state}>{text}</a>')
+    return (
+        '<header id="portfolio-header"><div class="portfolio-header-inner">'
+        '<a href="/" class="portfolio-brand" aria-label="Shoaib Ahmad home">'
+        '<img src="/assets/logo.svg?v=cobalt-v1" alt="" width="190" height="46"></a>'
+        '<button type="button" aria-controls="portfolio-navigation" aria-expanded="false" hidden>Menu</button>'
+        '<nav id="portfolio-navigation" aria-label="Main navigation">'
+        + ''.join(links) + '</nav></div></header>'
+    )
+
+
+def unify_page(html, name):
+    html = sub(r'<link\b(?=[^>]*\brel=["\'](?:shortcut )?icon["\'])[^>]*>\s*', '', html)
+    html = sub(r'<link rel="stylesheet" href="/assets/navigation.css[^"]*">\s*', '', html)
+    html = sub(r'<script src="/assets/navigation.js[^"]*" defer></script>\s*', '', html)
+    head_assets = """
+<link rel="icon" href="/assets/favicon.svg?v=cobalt-v1" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/navigation.css?v=1">
+<script src="/assets/navigation.js?v=1" defer></script>
+"""
+    html = html.replace('</head>', head_assets + '</head>', 1)
+    header = shared_header(name)
+    if '<header' in html:
+        html = sub(r'<header\b[^>]*>.*?</header>', lambda _: header, html, count=1, flags=DOTALL)
+    else:
+        html = html.replace('<body>', '<body>' + header, 1)
+    html = html.replace('emerald-v1', 'cobalt-v1').replace('site-theme.css?v=4', 'site-theme.css?v=5')
+    return apply_cobalt(html)
+
+
+def branded_favicon(logo):
+    shapes = search(r'<svg[^>]*>(.*?)<text', logo, DOTALL)[1]
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+            '<rect width="64" height="64" rx="13" fill="#eef3ff"/>'
+            '<g transform="translate(10.5 9.5)">' + shapes + '</g></svg>\n')
+
+
 def main():
-    write('assets/site-theme.css', use_palette(INNER_CSS.lstrip() + INNER_REFRESH_CSS))
-    write('assets/logo.svg', use_palette(read('assets/logo.svg').replace('#2563eb', '#277d2e')))
+    write('assets/site-theme.css', apply_cobalt(use_palette(INNER_CSS.lstrip() + INNER_REFRESH_CSS)))
+    new_logo = apply_cobalt(use_palette(read('assets/logo.svg').replace('#2563eb', '#277d2e')))
+    write('assets/logo.svg', new_logo)
+    write('assets/favicon.svg', branded_favicon(new_logo))
+    write('assets/navigation.css', NAV_CSS.lstrip())
+    write('assets/navigation.js', NAV_JS.lstrip())
     logo = '<img class="portfolio-logo" src="assets/logo.svg?v=emerald-v1" alt="Shoaib Ahmad — Frontend &amp; WordPress" width="190" height="46">'
     home = read('index.html').replace('<span aria-hidden="true">SA</span> Shoaib Ahmad', logo)
-    home = home.replace('<p>&copy; 2026 Shoaib Ahmad</p>', '<div class="footer-brand">' + logo + '<p>&copy; 2026 Shoaib Ahmad</p></div>')
-    portrait = Path(__file__).with_name('canva-portrait.webp.base64')
-    portrait_url = 'assets/shoaib-ahmad-canva.webp'
-    old_portrait_url = 'assets/shoaib-ahmad-portrait.webp'
+    footer_brand = '<div class="footer-brand">' + logo + '<p>&copy; 2026 Shoaib Ahmad</p></div>'
+    home = sub(r'(?:<div class="footer-brand"><img[^>]+>)+<p>&copy; 2026 Shoaib Ahmad</p>(?:</div>)+',
+               lambda _: footer_brand, home, count=1)
+    if 'class="footer-brand"' not in home:
+        home = home.replace('<p>&copy; 2026 Shoaib Ahmad</p>', footer_brand, 1)
+    home = sub(r"const menu = document.querySelector\('\.menu'\);.*?(?=if \('IntersectionObserver')",
+               '', home, count=1, flags=DOTALL)
+    portrait = Path(__file__).with_name('portrait.webp.base64')
+    portrait_url = 'assets/shoaib-ahmad-portrait.webp?v=restored-v1'
+    old_portrait_url = 'assets/shoaib-ahmad-canva.webp'
     if portrait.exists():
-        (DIST / portrait_url).write_bytes(b64decode(portrait.read_text(encoding='ascii')))
+        (DIST / portrait_url.split('?')[0]).write_bytes(b64decode(portrait.read_text(encoding='ascii')))
         home = home.replace(SITE + 'assets/workspace-3d.webp', SITE + portrait_url)
-        home = home.replace(old_portrait_url, portrait_url)
-        home = home.replace('width="1024" height="1024" fetchpriority', 'width="350" height="350" fetchpriority')
+        home = home.replace(old_portrait_url, portrait_url.split('?')[0])
+        home = home.replace(f'src="{portrait_url.split("?")[0]}"', f'src="{portrait_url}"')
+        home = home.replace('width="350" height="350" fetchpriority', 'width="720" height="720" fetchpriority')
+        home = home.replace('width="1024" height="1024" fetchpriority', 'width="720" height="720" fetchpriority')
         home = home.replace(
             'class="hero-image" src="assets/workspace-3d.webp" alt="" width="768" height="512"',
-            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="350" height="350"'
+            f'class="hero-image portrait" src="{portrait_url}" alt="Shoaib Ahmad wearing a black outfit" width="720" height="720"'
         )
     if '<!-- expanded-home -->' not in home:
         home = home.replace('  </style>', HOME_CSS + '  </style>', 1)
@@ -517,7 +668,7 @@ def main():
         view = '<a class="text-link" href="https://github.com/shoaibdev4/hide-region-width-dynamic-action">View GitHub tutorial <span aria-hidden="true">↗</span></a>'
         featured = '<p class="category">WordPress · Elementor</p>\n            <h3>Oman Society of Engineers</h3>\n            <p>A bilingual directory of professional bodies with profile cards and expandable biographies.</p>\n            <a class="text-link" href="project-12.html">Case study <span class="sr-only">for Oman Society of Engineers</span> <span aria-hidden="true">↗</span></a>'
         home = sub(r'<p class="category">GitHub · Oracle APEX</p>.*?' + regex_escape(view), lambda _: featured, home, count=1, flags=DOTALL)
-    write('index.html', use_palette(refresh_home(home).replace('green-v1', 'emerald-v1')))
+    write('index.html', unify_page(use_palette(refresh_home(home)), 'index'))
 
     for path in sorted(DIST.glob('*.html')):
         if path.stem in ('index', '404'):
@@ -529,7 +680,7 @@ def main():
         if path.stem in ('projects', 'project-5'):
             html = html.replace('Visa Consultancy Website', 'AD-WISE Study Visa Consultancy')
         if path.stem == 'about' and portrait.exists():
-            html = html.replace(old_portrait_url, portrait_url).replace('width="1024" height="1024"', 'width="350" height="350"')
+            html = html.replace(old_portrait_url, portrait_url).replace('width="350" height="350"', 'width="720" height="720"')
             html = sub(
                 r'<img alt="[^"]+" class="about-visual"[^>]+/>',
                 f'<img class="about-visual profile-photo" alt="Shoaib Ahmad wearing a black outfit" src="{portrait_url}" width="350" height="350">',
@@ -550,14 +701,14 @@ def main():
                            '<h2 id="contact-compose-title">Tell me about your project</h2>'
                            '<p>Prepare a draft to review and send from your email app.</p>' + form + '</section>')
                 html = html.replace('</main>', section + '</main>', 1)
-        write(path.name, use_palette(repair_page(html, path.stem).replace('green-v1', 'emerald-v1')))
+        write(path.name, unify_page(use_palette(repair_page(html, path.stem)), path.stem))
 
     base = read('projects.html')
     for project in PROJECTS:
         name = f'project-{project[0]}'
-        write(f'{name}.html', use_palette(repair_page(case_page(project, base), name)))
+        write(f'{name}.html', unify_page(use_palette(repair_page(case_page(project, base), name)), name))
 
-    write('404.html', f"""<!doctype html>
+    write('404.html', unify_page(f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Page not found | Shoaib Ahmad</title>
 <link rel="stylesheet" href="/assets/styles.css?v=portfolio-v2">
@@ -566,7 +717,7 @@ def main():
 <section class="page-heading"><h1>Page not found</h1><p class="muted mt-6">The address may have changed.</p>
 <div class="detail-actions mt-6"><a class="button" href="/">Back to homepage</a><a class="button secondary" href="/projects.html">Browse projects</a></div>
 </section></main></body></html>
-""")
+""", '404'))
     update_sitemap()
     app = read('assets/app.js')
     if 'Portfolio mobile navigation' not in app:
