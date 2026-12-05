@@ -1,0 +1,32 @@
+#portfolio-header {
+  position: sticky; top: 0; z-index: 20; width: 100%; min-height: 0;
+  margin: 0; padding: 0 !important; background: #fff; border: 0;
+  border-top: 2px solid #2454c6; border-bottom: 1px solid #d5deec; box-sizing: border-box; color: #192334;
+  font: 600 15px/1.35 system-ui, sans-serif;
+}
+#portfolio-header *, #portfolio-header *::before, #portfolio-header *::after { box-sizing: border-box; }
+#portfolio-header .portfolio-header-inner {
+  width: min(74rem, calc(100% - clamp(1.5rem, 7vw, 6rem))); margin: 0 auto; min-height: 4.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.75rem;
+}
+#portfolio-header .portfolio-brand { display: inline-flex; align-items: center; min-width: 0; flex: none; padding: 0; }
+#portfolio-header .portfolio-brand img { display: block; width: clamp(8.4rem, 16vw, 11.875rem); height: auto; }
+#portfolio-header nav { display: flex; flex-wrap: wrap; width: auto; align-items: center; gap: .25rem; margin: 0; padding: 0; font: inherit; }
+#portfolio-header a, #portfolio-header button { font: inherit; letter-spacing: normal; text-decoration: none; text-transform: none; }
+#portfolio-header nav a, #portfolio-header button {
+  position: static; display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .7rem;
+  color: #192334; background: transparent; border: 1px solid transparent; border-radius: .45rem;
+}
+#portfolio-header nav a::after { display: none; }
+#portfolio-header nav a[aria-current], #portfolio-header nav a:hover { color: #1b42a5; background: #eef3ff; }
+#portfolio-header nav a.portfolio-contact { color: white; background: #2454c6; }
+#portfolio-header nav a.portfolio-contact:hover, #portfolio-header nav a.portfolio-contact[aria-current] { background: #1b42a5; color: white; }
+#portfolio-header button { border-color: #d5deec; cursor: pointer; }
+#portfolio-header :focus-visible { outline: 3px solid #2454c6; outline-offset: 2px; }
+#portfolio-header [hidden] { display: none !important; }
+html { scroll-padding-top: 5.5rem; }
+@media (max-width: 52rem) {
+  #portfolio-header .portfolio-header-inner { flex-wrap: wrap; padding-block: .6rem; min-height: 4rem; }
+  #portfolio-header nav { width: 100%; }
+  #portfolio-header:not([data-enhanced]) { position: static; }
+}
