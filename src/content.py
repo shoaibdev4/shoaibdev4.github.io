@@ -282,6 +282,87 @@ PROJECTS = [
     ),
 ]
 
+# Verified public repository projects. Keep numbering continuous for project navigation.
+GITHUB_ADDITIONS = (
+    ('shoaibdev4.github.io', 'Developer Portfolio', 'Frontend',
+     'A GitHub Pages portfolio with a shared design system, responsive layouts, project filters, and skill pages.',
+     'Static site generated from Python content and styled with Tailwind CSS.',
+     'Portfolio generator, project archive, and skill pages',
+     ('Python', 'Tailwind CSS', 'GitHub Pages'), ('frontend', 'tailwind', 'python')),
+    ('Portfolio', 'Earlier Portfolio Website', 'Frontend',
+     'An earlier version of my developer portfolio with HTML pages and local image assets.',
+     'Explore the portfolio’s earlier layout and content structure.',
+     'Static portfolio pages and image assets',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('project', 'Restaurant Special Offers Prototype', 'Frontend',
+     'A menu prototype with a profile menu, special-offer controls, and repeated dish cards.',
+     'Practise presenting restaurant promotions in a compact layout.',
+     'Offer controls, food cards, and navigation',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('work-phone', 'Mobile Restaurant Menu Prototype', 'Frontend',
+     'A compact restaurant-menu practice project with separate main, filter, and button demo pages.',
+     'Explore menu and filter controls for phone-sized layouts.',
+     'Menu cards and filter-page mockup',
+     ('HTML', 'CSS', 'Bootstrap'), ('frontend', 'bootstrap')),
+    ('y-project', 'Bootstrap Food Card Prototype', 'Frontend',
+     'A small Bootstrap practice project with food cards, an offers section, and a separate button example.',
+     'Experiment with reusable Bootstrap cards and buttons.',
+     'Food-card layout and button example',
+     ('HTML', 'CSS', 'Bootstrap'), ('frontend', 'bootstrap')),
+    ('card-work', 'Food Card Layout Demo', 'Frontend',
+     'A frontend exercise with a restaurant navbar, food cards, and custom CSS.',
+     'Try an alternative menu-card layout using a light background and custom navigation.',
+     'Food cards and custom navbar',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('javascript', 'JavaScript Item Lister', 'Frontend',
+     'A JavaScript practice project with an item list, add-item controls, and a separate navbar example.',
+     'Practise working with list elements and page interactions in JavaScript.',
+     'Item list, buttons, and navbar example',
+     ('HTML', 'CSS', 'JavaScript'), ('frontend',)),
+    ('Code-for-sir-shoaib', 'Scheduling Interface Practice', 'Frontend',
+     'An HTML and CSS practice page for choosing one-on-one, group, and collective event types.',
+     'Recreate a scheduling workflow as a static interface exercise.',
+     'Event-type cards and navigation mockup',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('J-David-Baker', 'Developer Profile Layout Practice', 'Frontend',
+     'A static portfolio layout exercise using a sample developer profile, navigation, and a contact link.',
+     'Practise structuring a professional profile landing page.',
+     'Profile introduction, navigation, and contact link',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('email-template', 'HTML Email Templates', 'Frontend',
+     'A collection of HTML email layout experiments, including a webinar invitation and simple email designs.',
+     'Explore different ways to structure announcements and invitations in HTML.',
+     'Email invitation and reusable layout examples',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('check', 'Simple Email Layout Test', 'Frontend',
+     'A single-page HTML email experiment with placeholder copy and a compact message layout.',
+     'Practise a minimal visual structure for an email template.',
+     'Single-page email template',
+     ('HTML', 'CSS'), ('frontend',)),
+    ('hop-project', 'Email and Form Experiments', 'Frontend',
+     'A practice collection containing HTML email templates, Bootstrap form and table layouts, and a jQuery example.',
+     'Explore frontend patterns for emails, forms, and tables.',
+     'Email templates, forms, tables, and a jQuery example',
+     ('HTML', 'Bootstrap', 'jQuery'), ('frontend', 'bootstrap')),
+    ('jQuery-filer_addons', 'jQuery Filer Add-ons Fork', 'Web application',
+     'A fork of CreativeDream’s jQuery Filer with thumbnail generation and queued upload examples described in its README.',
+     'A reference repository for studying file-upload and thumbnail flows.',
+     'Canvas thumbnails and upload queues',
+     ('JavaScript', 'jQuery', 'PHP'), ('frontend', 'php')),
+)
+
+for number, (repository, title, category, summary, purpose, features, technologies, skills) in enumerate(GITHUB_ADDITIONS, len(PROJECTS) + 1):
+    url = f'{PERSON["github"]}/{repository}'
+    if repository == 'card-work':
+        url += '/blob/main/index.html'
+    PROJECTS.append(dict(
+        n=number, title=title, category=category, summary=summary,
+        purpose=purpose, role=[summary], features=features.split(', '), focus=features + '.',
+        tech=[(technology, 'Used in the repository') for technology in technologies],
+        skills=list(skills), repo=url,
+        note='Public fork of CreativeDream’s jQuery Filer.' if repository == 'jQuery-filer_addons' else 'Public GitHub repository.',
+    ))
+
 FEATURED = (4, 1, 5)
 GITHUB_WORK = (13, 14, 15)
 
