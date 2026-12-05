@@ -95,7 +95,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .cta { grid-template-columns: 1fr; }
 .muted, .footer-main a, .footer-main p, .footer-bottom { color: var(--muted); }
 .site-footer { background: #f2f5f8; border-top: 1px solid var(--border); }
-.site-footer .brand-mark { display: inline-grid; margin-right: .5rem; }
+.site-header .brand img, .site-footer .portfolio-logo { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
 .case-body { display: grid; gap: 1.25rem; margin-block: 0 3rem; }
 .case-body .panel { padding: clamp(1rem, 4vw, 2rem); }
 .case-body h2 { color: var(--navy); font-size: 1.5rem; font-weight: 750; margin-bottom: .65rem; }
