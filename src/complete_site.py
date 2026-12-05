@@ -75,11 +75,53 @@ def img(key, alt, sizes, eager=False, cls=''):
             f'alt="{e(alt)}" {loading}>')
 
 
+PORTRAIT_CSS = """
+.portrait-composition { position: relative; isolation: isolate; padding: .45rem .65rem 1.7rem 1.05rem; }
+.portrait-composition::before,
+.portrait-composition::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+}
+.portrait-composition::before {
+  inset: 11% 12% 5% 0; border-radius: 1.7rem;
+  background: linear-gradient(145deg, #ffcf53, #f3ae23);
+  transform: rotate(-4deg);
+}
+.portrait-composition::after {
+  inset: 2% 0 11% 11%; border-radius: 1.25rem;
+  background: #dbe7ff; transform: rotate(4deg);
+}
+.portrait-composition .portrait { padding: .45rem; }
+.portrait-call {
+  position: absolute; z-index: 1; bottom: .42rem; left: .3rem; display: inline-flex;
+  align-items: center; gap: .65rem; max-width: calc(100% - .6rem); min-height: 48px;
+  padding: .55rem .8rem .55rem .55rem; background: #fff; color: #192334;
+  border: 1px solid #dbe4f2; border-radius: .9rem; text-decoration: none;
+  box-shadow: 0 10px 30px #19233426;
+}
+.portrait-call:hover { color: #1b42a5; border-color: #2454c6; }
+.portrait-call:focus-visible { outline: 3px solid #2454c6; outline-offset: 3px; }
+.portrait-call-icon {
+  flex: 0 0 auto; display: grid; place-items: center; width: 2.35rem; height: 2.35rem;
+  border-radius: .55rem; background: #2454c6; color: #fff;
+}
+.portrait-call strong, .portrait-call-number { display: block; line-height: 1.3; }
+.portrait-call strong { font-size: .9rem; }
+.portrait-call-number { margin-top: .15rem; font-size: .82rem; white-space: nowrap; color: #435169; }
+@media (max-width: 30rem) {
+  .hero-grid .hero-media, .page-hero-grid .hero-media { width: min(100%, 20rem); justify-self: center; }
+  .portrait-composition { padding-right: .55rem; }
+}
+"""
+
+
 def portrait(eager, sizes='(min-width: 64rem) 26rem, (min-width: 40rem) 22rem, 82vw'):
     loading = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
-    return ('<figure class="portrait"><img src="/assets/img/shoaib-ahmad-portrait-720.webp" '
+    return ('<div class="portrait-composition"><figure class="portrait"><img src="/assets/img/shoaib-ahmad-portrait-720.webp" '
             'srcset="/assets/img/shoaib-ahmad-portrait-480.webp 480w, /assets/img/shoaib-ahmad-portrait-720.webp 720w" '
-            f'sizes="{sizes}" width="720" height="720" alt="Portrait of Shoaib Ahmad wearing a black outfit" {loading}></figure>')
+            f'sizes="{sizes}" width="720" height="720" alt="Portrait of Shoaib Ahmad wearing a black outfit" {loading}></figure>'
+            f'<a class="portrait-call" href="{e(PERSON["phone_href"])}">'
+            f'<span class="portrait-call-icon">{icon("phone")}</span><span><strong>Call Shoaib</strong>'
+            f'<span class="portrait-call-number">{e(PERSON["phone_display"])}</span></span></a></div>')
 
 
 def tags(items, label='Technologies'):
@@ -264,6 +306,7 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
     data = ld or {'@context': 'https://schema.org', **person_ld()}
     meta_index = ('<meta name="robots" content="noindex">' if noindex else
                   f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">')
+    portrait_style = f"<style>{PORTRAIT_CSS}</style>" if path in ("index.html", "about.html") else ""
     return f"""<!doctype html>
 <html lang="en" id="top">
 <head>
@@ -284,6 +327,7 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 <link rel="icon" href="/assets/favicon-32.png?v={V}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={V}">
 <link rel="stylesheet" href="/assets/styles.css?v={V}">
+{portrait_style}
 <script src="/assets/site.js?v={V}" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>
