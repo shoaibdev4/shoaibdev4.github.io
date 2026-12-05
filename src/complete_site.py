@@ -1,8 +1,8 @@
 """Apply the portfolio theme and publish the expanded project catalog."""
 from base64 import b64decode
-from html import escape
+from html import escape, unescape
 from pathlib import Path
-from re import DOTALL, escape as regex_escape, search, sub
+from re import DOTALL, escape as regex_escape, findall, search, sub
 from xml.etree import ElementTree as ET
 
 DIST = Path(__file__).resolve().parents[1] / 'dist'
@@ -629,6 +629,296 @@ def branded_favicon(logo):
             '<g transform="translate(10.5 9.5)">' + shapes + '</g></svg>\n')
 
 
+SECTION_CSS = """
+:root {
+  --section-ink: #192334;
+  --section-muted: #435169;
+  --section-blue: #2454c6;
+  --section-blue-dark: #1b42a5;
+  --section-soft: #eef3ff;
+  --section-ivory: #f8f6f0;
+  --section-line: #d5deec;
+  --section-radius: 16px;
+}
+body { margin: 0; }
+.portfolio-main, #portfolio-footer { font: 400 16px/1.6 system-ui, sans-serif; color: var(--section-ink); }
+.portfolio-main *, #portfolio-footer * { box-sizing: border-box; }
+.portfolio-main :is(h1,h2,h3,p,ul), #portfolio-footer :is(p,h2) { margin: 0; }
+.portfolio-main :is(h1,h2,h3), #portfolio-footer h2 { font-weight: 750; line-height: 1.15; }
+.portfolio-main p, .portfolio-main li, #portfolio-footer p { color: var(--section-muted); }
+.portfolio-wrap { width: min(74rem, calc(100% - clamp(1.5rem, 7vw, 6rem))); margin-inline: auto; }
+.portfolio-band { padding-block: clamp(2.5rem, 5.2vw, 4.5rem); }
+.portfolio-band + .portfolio-band { border-top: 1px solid var(--section-line); }
+.portfolio-tint { background: var(--section-ivory); }
+.portfolio-hero {
+  background: linear-gradient(128deg, #f7f9ff, var(--section-soft) 70%, #e3ebff);
+  padding-block: clamp(2.7rem, 6.2vw, 5rem);
+}
+.portfolio-hero h1 { font-size: clamp(2.2rem, 6vw, 4.5rem); letter-spacing: -.06em; overflow-wrap: anywhere; }
+.portfolio-hero p { max-width: 59ch; margin-top: .75rem; font-size: clamp(1rem, 2vw, 1.15rem); }
+.portfolio-hero .portfolio-role { margin-top: .55rem; color: var(--section-blue-dark); font-weight: 740; }
+.portfolio-heading { margin-bottom: clamp(1.15rem, 3vw, 1.75rem); }
+.portfolio-heading h2 { font-size: clamp(1.7rem, 3.7vw, 2.65rem); letter-spacing: -.045em; }
+.portfolio-heading p { margin-top: .45rem; max-width: 62ch; }
+.portfolio-grid, .portfolio-split { display: grid; gap: clamp(.8rem, 2vw, 1.35rem); min-width: 0; }
+.portfolio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.portfolio-split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+.portfolio-hero .portfolio-split { align-items: center; }
+.portfolio-card, .portfolio-portrait {
+  min-width: 0; background: white; border: 1px solid var(--section-line);
+  border-radius: var(--section-radius); box-shadow: 0 6px 18px #1923340a;
+}
+.portfolio-card { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; padding: clamp(1rem, 2.5vw, 1.55rem); overflow-wrap: anywhere; }
+.portfolio-card h3 { font-size: clamp(1.1rem, 2vw, 1.35rem); }
+.portfolio-card .portfolio-label { color: var(--section-blue-dark); font-size: .87rem; font-weight: 700; }
+.portfolio-card a:last-child { margin-top: auto; }
+.portfolio-portrait { display: block; width: min(100%, 350px); height: auto; aspect-ratio: 1; object-fit: cover; justify-self: center; }
+.portfolio-actions, .portfolio-filters { display: flex; gap: .55rem; flex-wrap: wrap; }
+.portfolio-actions { margin-top: 1.25rem; }
+.portfolio-main .portfolio-button, .portfolio-main .portfolio-filters button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem .9rem;
+  border: 1px solid var(--section-blue); border-radius: .56rem; background: var(--section-blue);
+  color: white; font: 700 .95rem/1.3 system-ui,sans-serif; text-decoration: none;
+}
+.portfolio-main .portfolio-button:hover { background: var(--section-blue-dark); }
+.portfolio-main .portfolio-outline, .portfolio-main .portfolio-filters button {
+  background: white; color: var(--section-blue-dark); border-color: var(--section-line);
+}
+.portfolio-main .portfolio-outline:hover, .portfolio-main .portfolio-filters button:hover { background: var(--section-soft); }
+.portfolio-main .portfolio-filters button[aria-pressed=true] { color: white; background: var(--section-blue); border-color: var(--section-blue); }
+.portfolio-main .portfolio-link, #portfolio-footer a { color: var(--section-blue-dark); text-decoration: underline; text-underline-offset: .22em; }
+.portfolio-main .portfolio-link { font-weight: 700; }
+.portfolio-main :focus-visible, #portfolio-footer :focus-visible { outline: 3px solid var(--section-blue); outline-offset: 3px; }
+.portfolio-main .portfolio-filters { margin-bottom: .75rem; }
+.portfolio-main #results { margin-bottom: 1rem; }
+.portfolio-main .portfolio-list { list-style: disc; padding-left: 1.1rem; }
+.portfolio-main .portfolio-list li + li { margin-top: .35rem; }
+.portfolio-main .enquiry-form { align-self: stretch; border: 0; box-shadow: none; padding: 0; width: 100%; }
+.portfolio-main .enquiry-form .draft-fallback a { margin: 0; }
+.portfolio-main .enquiry-form label { font-size: .9rem; color: var(--section-ink); }
+.portfolio-main .enquiry-form input, .portfolio-main .enquiry-form textarea {
+  background: white; border: 1px solid var(--section-line); border-radius: .55rem; font: inherit;
+}
+.portfolio-main .enquiry-form .form-note { font-size: .85rem !important; }
+
+.portfolio-main .enquiry-form .button { background: var(--section-blue); border-color: var(--section-blue); }
+.portfolio-main .enquiry-form .button:hover { background: var(--section-blue-dark); }
+.portfolio-main [hidden] { display: none !important; }
+.portfolio-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 25; padding: .6rem 1rem; background: #fff; color: #192334; }
+.portfolio-skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.portfolio-main .portfolio-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#portfolio-footer { background: var(--section-ivory); border-top: 1px solid var(--section-line); font-size: 16px !important; }
+#portfolio-footer .portfolio-foot-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap: 1.5rem 2rem; padding-block: clamp(1.6rem,4vw,2.6rem); }
+#portfolio-footer h2 { font-size: 1rem; margin: 0 0 .5rem; }
+#portfolio-footer img { width: min(190px, 100%); height: auto; display: block; }
+#portfolio-footer .portfolio-foot-brand > p { margin-top: .45rem; max-width: 34ch; }
+#portfolio-footer nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; color: inherit; margin: 0; padding: 0; font: inherit; }
+#portfolio-footer nav a, #portfolio-footer .portfolio-foot-contact a { padding: .15rem 0; line-height: 1.5; font-size: .95rem; font-weight: 600; letter-spacing: normal; }
+#portfolio-footer .portfolio-foot-contact { overflow-wrap: anywhere; }
+#portfolio-footer .portfolio-foot-contact a { display: block; }
+#portfolio-footer .portfolio-foot-bottom { border-top: 1px solid var(--section-line); padding-block: .85rem; font-size: .9rem; }
+.detail-main .detail-hero, .detail-main .case-body .panel { border-radius: var(--section-radius); }
+.detail-main .detail-hero { background: linear-gradient(128deg, #f7f9ff, var(--section-soft)); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .portfolio-card { transition: border-color .18s, transform .18s; }
+  .portfolio-card:has(a):hover { transform: translateY(-2px); border-color: var(--section-blue); }
+}
+@media (max-width: 52rem) {
+  .portfolio-grid, #portfolio-footer .portfolio-foot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .portfolio-split { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 34rem) {
+  .portfolio-grid, #portfolio-footer .portfolio-foot-grid { grid-template-columns: minmax(0,1fr); }
+}
+"""
+
+
+def button(text, href, secondary=False):
+    modifier = ' portfolio-outline' if secondary else ''
+    return f'<a class="portfolio-button{modifier}" href="{href}">{escape(text)}</a>'
+
+
+def section(title, content, intro='', tint=False, section_id=''):
+    modifier = ' portfolio-tint' if tint else ''
+    identity = f' id="{section_id}"' if section_id else ''
+    description = f'<p>{escape(intro)}</p>' if intro else ''
+    return (f'<section class="portfolio-band{modifier}"{identity}><div class="portfolio-wrap">'
+            f'<div class="portfolio-heading"><h2>{escape(title)}</h2>{description}</div>'
+            f'{content}</div></section>')
+
+
+def card(title, description, label='', href='', link_text='View details'):
+    category = f'<p class="portfolio-label">{escape(label)}</p>' if label else ''
+    link = (f'<a class="portfolio-link" href="{href}">{escape(link_text)}'
+            f'<span class="portfolio-sr"> for {escape(title)}</span></a>') if href else ''
+    return f'<article class="portfolio-card">{category}<h3>{escape(title)}</h3><p>{escape(description)}</p>{link}</article>'
+
+
+def grid(cards):
+    return '<div class="portfolio-grid">' + ''.join(cards) + '</div>'
+
+
+def title_panel(title, summary, extra='', portrait=False, role=''):
+    role_html = f'<p class="portfolio-role">{escape(role)}</p>' if role else ''
+    text = f'<div><h1>{escape(title)}</h1>{role_html}<p>{escape(summary)}</p>{extra}</div>'
+    if portrait:
+        text = '<div class="portfolio-split">' + text + portrait_image('fetchpriority="high"') + '</div>'
+    return '<section class="portfolio-hero"><div class="portfolio-wrap">' + text + '</div></section>'
+
+
+def portrait_image(extra='loading="lazy"'):
+    return ('<img class="portfolio-portrait" src="/assets/shoaib-ahmad-portrait.webp?v=restored-v1" '
+            f'alt="Shoaib Ahmad wearing a black outfit" width="720" height="720" {extra}>')
+
+
+def project_cards(html):
+    cards = {}
+    for category, href, title in findall(
+        r'<article[^>]+data-category="([^"]+)"[^>]*>\s*<a href="(project-\d+\.html)"[^>]*>\s*<h[23]>(.*?)</h[23]>',
+        html, DOTALL,
+    ):
+        cards[href] = (unescape(title), unescape(category))
+    if not cards:
+        for category, title, href in findall(
+            r'<article class="portfolio-card" data-category="([^"]+)">.*?<h3>(.*?)</h3>.*?<a[^>]+href="/(project-\d+\.html)"',
+            html, DOTALL,
+        ):
+            cards[href] = (unescape(title), unescape(category))
+    if len(cards) != 15:
+        raise ValueError(f'Expected 15 project cards, found {len(cards)}')
+    return cards
+
+
+def project_description(filename):
+    html = read(filename)
+    found = search(r'<meta name="description" content="([^"]+)"|<meta content="([^"]+)" name="description"', html)
+    return unescape(next(value for value in found.groups() if value is not None))
+
+
+def project_card(filename, projects, filterable=False):
+    title, category = projects[filename]
+    html = card(title, project_description(filename), category, '/' + filename, 'View project')
+    if filterable:
+        html = html.replace('class="portfolio-card"', f'class="portfolio-card" data-category="{escape(category)}"', 1)
+    return html
+
+
+def contact_band():
+    return section('Have a project in mind?', button('Get in touch', '/contact.html'),
+                   'Tell me what you want to build and the outcome you need.', tint=True)
+
+
+def common_footer():
+    primary = ''.join(f'<a href="{href}">{name}</a>' for _, name, href in NAV_LINKS)
+    return (
+        '<footer id="portfolio-footer"><div class="portfolio-wrap">'
+        '<div class="portfolio-foot-grid"><div class="portfolio-foot-brand">'
+        '<a href="/" aria-label="Shoaib Ahmad home"><img src="/assets/logo.svg?v=cobalt-v1" alt="" width="190" height="46"></a>'
+        '<p>WordPress, frontend development, and Oracle APEX.</p></div>'
+        '<div><h2>Explore</h2><nav aria-label="Footer navigation">' + primary + '</nav></div>'
+        '<div class="portfolio-foot-contact"><h2>Get in touch</h2>'
+        '<a href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib</a>'
+        '<a href="https://github.com/shoaibdev4">GitHub</a>'
+        '<a href="https://www.linkedin.com/in/shoaib-ahmad-b007b3178/">LinkedIn</a></div></div>'
+        '<p class="portfolio-foot-bottom">&copy; <span id="year">2026</span> Shoaib Ahmad</p></div></footer>'
+    )
+
+
+def redesign_sections():
+    write('assets/sections.css', SECTION_CSS.lstrip())
+    projects = project_cards(read('projects.html'))
+    intro_actions = ('<div class="portfolio-actions">' + button('Explore projects', '/projects.html')
+                     + button('Get in touch', '/contact.html', True) + '</div>')
+    skill_items = (
+        ('Frontend', 'Responsive interfaces using HTML, CSS, JavaScript, React, Bootstrap, and Tailwind CSS.', 'skill-frontend.html'),
+        ('WordPress', 'Elementor layouts and WordPress customization using PHP and CSS.', 'skill-wordpress.html'),
+        ('Oracle APEX', 'Data-driven dashboards, forms, and reports using SQL and PL/SQL.', 'skill-apex.html'),
+        ('Python', 'Data handling and application logic using Python, pandas, and scikit-learn.', 'skill-python.html'),
+        ('Django', 'Data-driven web applications with Django and SQLite.', 'skill-django.html'),
+        ('Power BI', 'Business intelligence reports and data visualization.', 'skill-powerbi.html'),
+    )
+    core_skills = tuple(card(title, description, href='/' + path, link_text='Explore skill')
+                        for title, description, path in skill_items)
+    shared_cta = contact_band()
+    work = grid(project_card(f'project-{number}.html', projects) for number in (4, 1, 5))
+    home = (
+        title_panel('Shoaib Ahmad', 'I build responsive WordPress websites, Oracle APEX dashboards, and custom frontend interfaces.',
+                    intro_actions, portrait=True, role='WordPress, frontend & Oracle APEX developer')
+        + section('Selected projects', work, 'Client websites and application interfaces.', section_id='work')
+        + section('What I build', grid(core_skills[:3]), tint=True, section_id='expertise')
+        + section('About my work', grid((
+            card('About me', 'I’m based in Lahore and have over three years of development experience.', href='/about.html', link_text='Read more'),
+            card('How I work', 'I map the user flow, build reusable layouts, and test navigation and responsive behavior.', href='/experience.html', link_text='See experience'),
+            card('GitHub projects', 'Explore practical APEX, CRUD, and frontend examples.', href='/projects.html', link_text='Browse projects'),
+        )))
+        + section('GitHub projects', grid(project_card(f'project-{number}.html', projects)
+                                         for number in (13, 14, 15)), tint=True)
+        + shared_cta
+    )
+    about = (
+        title_panel('About me', 'I’m Shoaib Ahmad, a frontend and WordPress developer based in Lahore, Pakistan.',
+                    intro_actions, portrait=True)
+        + section('What I bring to a project', grid((
+            card('Development experience', 'Over three years building responsive websites, dashboards, and interfaces with WordPress, JavaScript, and Oracle APEX.'),
+            card('How I approach the work', 'I use reusable components, clear navigation, and layouts shaped around the people using them.'),
+            card('Education', 'Bachelor of Computer Science, Virtual University of Pakistan.'),
+        ))) + shared_cta
+    )
+    skills = (
+        title_panel('Technical skills', 'The tools I use to build client websites, business applications, and data-driven interfaces.')
+        + section('Explore my skills', grid(core_skills))
+        + section('Tools and technologies', grid((
+            card('Frontend', 'HTML5, CSS3, SCSS, JavaScript, React, Bootstrap, Tailwind CSS, and jQuery.'),
+            card('Platforms and backend', 'WordPress, Elementor, PHP, Laravel, Oracle APEX, PL/SQL, Django, and Python.'),
+            card('Data and reporting', 'SQL, MySQL, SQLite, Chart.js, ECharts, Power BI, and Git.'),
+        )), tint=True) + shared_cta
+    )
+    experience = (
+        title_panel('Professional experience', 'More than three years creating responsive websites, dashboards, and application interfaces.')
+        + section('Frontend Developer / Software Engineer', grid((
+            card('Frontend development', 'Built responsive pages and reusable UI components with HTML, CSS, JavaScript, Bootstrap, and Tailwind CSS.'),
+            card('WordPress development', 'Built WordPress websites and customized Elementor page layouts and styling.'),
+            card('Oracle APEX development', 'Worked on forms, reports, dashboard cards, navigation, and search and filter interfaces.'),
+        )), 'Lahore, Pakistan.')
+        + section('Examples of my work', work, tint=True) + shared_cta
+    )
+    filters = ('<div class="portfolio-filters" role="group" aria-label="Project filters">' +
+               ''.join(f'<button type="button" data-filter="{category}" aria-pressed="{str(category == "All").lower()}">{category}</button>'
+                       for category in ('All', 'Enterprise UI', 'Web application', 'WordPress', 'Frontend'))
+               + f'</div><p id="results" aria-live="polite">{len(projects)} projects</p>')
+    archive = (title_panel('Project archive', 'Browse client websites, business applications, and GitHub projects.')
+               + section('All projects', filters + grid(project_card(name, projects, True) for name in projects))
+               + shared_cta)
+    form = search(r'<form class="enquiry-form".*?</form>', read('contact.html'), DOTALL)[0]
+    form = form.replace('class="button" type="submit"', 'class="portfolio-button" type="submit"')
+    contact_details = ('<div class="portfolio-card"><h3>Contact details</h3><p>Lahore, Pakistan</p>'
+                       '<a class="portfolio-link" href="mailto:Shoaibahmad6342@gmail.com">Email Shoaib directly</a>'
+                       '<a class="portfolio-link" href="tel:+923446342205">Call +92 344 6342205</a></div>')
+    contact = (title_panel('Contact me', 'Tell me about your website, dashboard, or application project.')
+               + section('Tell me about your project',
+                         '<div class="portfolio-split"><div class="portfolio-card">' + form
+                         + '</div>' + contact_details + '</div>',
+                         'Prepare an email draft or contact me directly.'))
+    content = dict(index=home, about=about, skills=skills, experience=experience, projects=archive, contact=contact)
+    for path in sorted(DIST.glob('*.html')):
+        html = read(path.name)
+        if path.stem in content:
+            main = f'<main id="main" class="portfolio-main" tabindex="-1">{content[path.stem]}</main>'
+            html = sub(r'<main\b[^>]*>.*?</main>', lambda _: main, html, count=1, flags=DOTALL)
+        if path.stem == 'index':
+            html = sub(r'<style>.*?</style>\s*', '', html, count=1, flags=DOTALL)
+            html = sub(r'<script>\s*if \(\x27IntersectionObserver\x27.*?</script>\s*', '', html, count=1, flags=DOTALL)
+            html = html.replace('<a class="skip" href="#main">', '<a class="portfolio-skip" href="#main">')
+        html = sub(r'<link rel="stylesheet" href="/assets/sections.css[^"]*">\s*', '', html)
+        html = html.replace('</head>', '<link rel="stylesheet" href="/assets/sections.css?v=1">\n</head>', 1)
+        footer = common_footer()
+        if '<footer' in html:
+            html = sub(r'<footer\b[^>]*>.*?</footer>', lambda _: footer, html, count=1, flags=DOTALL)
+        else:
+            html = html.replace('</body>', footer + '</body>', 1)
+        write(path.name, html)
+
+
 def main():
     write('assets/site-theme.css', apply_cobalt(use_palette(INNER_CSS.lstrip() + INNER_REFRESH_CSS)))
     new_logo = apply_cobalt(use_palette(read('assets/logo.svg').replace('#2563eb', '#277d2e')))
@@ -746,6 +1036,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 }
 """
     write('assets/app.js', repair_interactions(app))
+    redesign_sections()
 
 
 if __name__ == '__main__':
