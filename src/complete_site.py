@@ -502,6 +502,49 @@ def person_ld():
             'knowsAbout': ['WordPress', 'Elementor', 'Oracle APEX', 'Frontend development', 'PHP', 'Tailwind CSS', 'Bootstrap']}
 
 
+BLUE_YELLOW_CSS = """
+:root {
+  --yellow: #ffd24d;
+  --yellow-hover: #f4bd28;
+  --yellow-soft: #fff7d8;
+  --yellow-line: #ead48b;
+}
+::selection { background: var(--yellow); color: var(--navy); }
+.site-header {
+  border-image: linear-gradient(to right, var(--accent) 0 66%, var(--yellow) 66% 100%) 1;
+  border-image-slice: 1 0 0;
+}
+.site-nav a[aria-current]:not(.nav-cta) {
+  background: var(--yellow-soft); box-shadow: inset 0 -2px 0 var(--yellow-hover);
+}
+.hero {
+  background: radial-gradient(ellipse at 86% 28%, #ffe59590, transparent 47%),
+    linear-gradient(145deg, #f5f8ff, var(--accent-soft) 62%, var(--yellow-soft));
+}
+.page-hero { background: linear-gradient(135deg, #f4f7ff 0 45%, var(--yellow-soft)); }
+.section-tint, .site-footer { background: var(--yellow-soft); border-color: var(--yellow-line); }
+.section + .section-tint, .section-tint + .section { border-color: var(--yellow-line); }
+.eyebrow::before { background: var(--yellow-hover); }
+.eyebrow-light { color: var(--yellow); }
+.icon-tile, .project-text-card .project-layout { background: var(--yellow-soft); }
+.project-text-card.project-card { border-block-start-color: var(--yellow-hover); }
+.cta-band, .contact-band { background: linear-gradient(120deg, var(--navy), var(--accent-strong)); }
+.btn-light, .filter-btn[aria-pressed="true"] {
+  background: var(--yellow); border-color: var(--yellow); color: var(--navy);
+}
+.filter-btn[aria-pressed="true"] .filter-count {
+  background: var(--navy); color: white;
+}
+.btn-light:hover, .filter-btn[aria-pressed="true"]:hover {
+  background: var(--yellow-hover); border-color: var(--yellow-hover); color: var(--navy);
+}
+@media (max-width: 52rem) {
+  .js .site-nav a[aria-current]:not(.nav-cta) { box-shadow: inset 3px 0 0 var(--yellow-hover); }
+  .js[dir="rtl"] .site-nav a[aria-current]:not(.nav-cta) { box-shadow: inset -3px 0 0 var(--yellow-hover); }
+}
+"""
+
+
 def document(path, title, description, body, current, og_image='/assets/img/shoaib-ahmad-portrait-720.webp',
              og_alt='Portrait of Shoaib Ahmad', ld=None, noindex=False):
     url = SITE + ('' if path == 'index.html' else path)
@@ -524,13 +567,14 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 <meta property="og:image" content="{SITE.rstrip('/')}{og_image}">
 <meta property="og:image:alt" content="{e(og_alt)}">
 <meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#192334">
+<meta name="theme-color" content="#2454c6">
 <link rel="icon" href="/assets/favicon.svg?v={V}" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png?v={V}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v={V}">
 <link rel="stylesheet" href="/assets/styles.css?v={V}">
 {portrait_style}
 <style>{LANGUAGE_CSS}{PROJECT_CARD_CSS}</style>
+<link rel="stylesheet" href="/assets/blue-yellow.css?v=1">
 <script src="/assets/site.js?v={V}" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>
@@ -937,6 +981,7 @@ def build():
     for name, text in pages.items():
         write(name, text)
     urls = [SITE] + [SITE + n for n in pages if n not in ('index.html', '404.html')]
+    write('assets/blue-yellow.css', BLUE_YELLOW_CSS.lstrip())
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
