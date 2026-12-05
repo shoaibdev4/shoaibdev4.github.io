@@ -13,3 +13,26 @@ document.querySelectorAll('.ui-demo').forEach(demo=>{
  form.addEventListener('submit',event=>{event.preventDefault();const input=form.elements.component;input.setCustomValidity('');if(!input.value.trim()){input.setCustomValidity('Enter a component name.');input.reportValidity();return}rows.push({id:nextId++,name:input.value.trim(),type:form.elements.type.value,status:form.elements.status.value});const name=input.value.trim();form.reset();search.value='';render();announce(name+' added to the sample table.');input.focus()});form.elements.component.addEventListener('input',()=>form.elements.component.setCustomValidity(''));search.addEventListener('input',render);demo.querySelector('.reset-demo').addEventListener('click',()=>{rows=seed();nextId=4;search.value='';form.reset();render();announce('Sample restored to three components.')});render();
 });
 document.querySelectorAll('[data-enquiry-form]').forEach(form=>form.addEventListener('submit',event=>{event.preventDefault();const name=form.elements.name.value.trim(),email=form.elements.email.value.trim(),message=form.elements.message.value.trim();if(!name||message.length<10){form.querySelector('[data-enquiry-status]').textContent='Enter your name and at least 10 characters about your project.';return}const subject='Project enquiry — '+form.dataset.topic,body='Name: '+name+'\nEmail: '+email+'\n\n'+message;form.querySelector('[data-enquiry-status]').textContent='Opening an email draft. Review and send it from your email app. If no app opens, email Shoaibahmad6342@gmail.com directly.';window.location.href='mailto:Shoaibahmad6342@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}));
+
+// Portfolio mobile navigation
+menu?.addEventListener('click', () => {
+  menu.textContent = menu.getAttribute('aria-expanded') === 'true' ? 'Close menu' : 'Menu';
+});
+menu?.closest('header').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    menu.click();
+    menu.focus();
+  }
+});
+
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('inner-reveal');
+        observer.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.1 });
+  document.querySelectorAll('main .panel, main .compact-project, main .detail-section').forEach(element => observer.observe(element));
+}

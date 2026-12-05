@@ -11,7 +11,7 @@
   <meta property="og:title" content="Shoaib Ahmad | WordPress, Frontend &amp; Oracle APEX Developer">
   <meta property="og:description" content="Explore responsive WordPress websites, frontend projects and Oracle APEX dashboards by Shoaib Ahmad.">
   <meta property="og:url" content="https://shoaibdev4.github.io/">
-  <meta property="og:image" content="https://shoaibdev4.github.io/assets/workspace-3d.webp">
+  <meta property="og:image" content="https://shoaibdev4.github.io/assets/shoaib-ahmad-portrait.webp">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <style>
 :root {
@@ -119,6 +119,11 @@ footer { background: #f2f5f8; border-top: 1px solid var(--border); }
   *, *::before, *::after { transition: none !important; }
   .card:hover { transform: none; }
 }
+
+    .hero-image.portrait { width: min(100%, 26rem); justify-self: center; aspect-ratio: 1; object-fit: cover; }
+    .home-split { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); }
+    .home-split .kicker { margin-bottom: .5rem; }
+    @media (max-width: 45rem) { .home-split { grid-template-columns: minmax(0, 1fr); } }
   </style>
   <script type="application/ld+json">
     {
@@ -170,7 +175,7 @@ footer { background: #f2f5f8; border-top: 1px solid var(--border); }
             <a class="button outline" href="contact.html">Get in touch <span aria-hidden="true">↗</span></a>
           </div>
         </div>
-        <img class="hero-image" src="assets/workspace-3d.webp" alt="" width="768" height="512" fetchpriority="high">
+        <img class="hero-image portrait" src="assets/shoaib-ahmad-portrait.webp" alt="Shoaib Ahmad wearing a black outfit" width="1024" height="1024" fetchpriority="high">
       </div>
     </section>
 
@@ -227,9 +232,9 @@ footer { background: #f2f5f8; border-top: 1px solid var(--border); }
           </article>
           <article class="card project" data-reveal>
             <p class="category">WordPress · Elementor</p>
-            <h3>Visa consultancy website</h3>
+            <h3>AD-WISE Study Visa Consultancy</h3>
             <p>A study visa website that explains destinations, answers common questions, and helps students book consultations.</p>
-            <a class="text-link" href="project-5.html">Case study <span class="sr-only">for the visa consultancy website</span> <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="project-5.html">Case study <span class="sr-only">for AD-WISE Study Visa Consultancy</span> <span aria-hidden="true">↗</span></a>
           </article>
           <article class="card project" data-reveal>
             <p class="category">Django · scikit-learn</p>
@@ -244,10 +249,77 @@ footer { background: #f2f5f8; border-top: 1px solid var(--border); }
             <a class="text-link" href="project-3.html">Case study <span class="sr-only">for Hall Booking Management System</span> <span aria-hidden="true">↗</span></a>
           </article>
           <article class="card project" data-reveal>
-            <p class="category">GitHub · Oracle APEX</p>
-            <h3>Show and hide APEX regions</h3>
-            <p>A worked example of using buttons and Dynamic Actions to control region visibility in Oracle APEX.</p>
-            <a class="text-link" href="https://github.com/shoaibdev4/hide-region-width-dynamic-action">View GitHub tutorial <span aria-hidden="true">↗</span></a>
+            <p class="category">WordPress · Elementor</p>
+            <h3>Oman Society of Engineers</h3>
+            <p>A bilingual directory of professional bodies with profile cards and expandable biographies.</p>
+            <a class="text-link" href="project-12.html">Case study <span class="sr-only">for Oman Society of Engineers</span> <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- expanded-home -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="wrap home-split">
+        <div data-reveal>
+          <p class="kicker">About me</p>
+          <h2 id="about-title">A developer focused on everyday usability</h2>
+          <p class="intro">I work across WordPress, frontend development, and Oracle APEX, with experience building bilingual interfaces, dashboards, and responsive sites.</p>
+          <div class="actions">
+            <a class="button outline" href="about.html">About me ↗</a>
+            <a class="text-link" href="experience.html">View experience ↗</a>
+          </div>
+        </div>
+        <aside class="card" data-reveal aria-label="Professional profile">
+          <h3>Based in Lahore, Pakistan</h3>
+          <p>3+ years of frontend and WordPress development.</p>
+          <p>English and Urdu. I also build bilingual English and Arabic interfaces.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section grid-paper" aria-labelledby="process-title">
+      <div class="wrap">
+        <div class="section-head"><h2 id="process-title">How I work</h2></div>
+        <div class="cards">
+          <article class="card" data-reveal>
+            <h3>Understand the requirements</h3>
+            <p>Map the content, user flows, and actions people need to complete.</p>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Design and build</h3>
+            <p>Build reusable layouts and components that fit the project's platform and content.</p>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Test and refine</h3>
+            <p>Check responsive layouts, navigation, and core interactions before delivery.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="github-title">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="github-title">GitHub projects</h2>
+          <a class="text-link" href="https://github.com/shoaibdev4">GitHub profile ↗</a>
+        </div>
+        <div class="cards">
+          <article class="card" data-reveal>
+            <h3>Show and Hide Oracle APEX Regions</h3>
+            <p>A practical guide to button-driven Dynamic Actions.</p>
+            <a class="text-link" href="project-13.html">Read the APEX project overview ↗</a>
+          </article>
+          <article class="card" data-reveal>
+            <h3>CRUD Interface Demo</h3>
+            <p>A practice app for record management using JavaScript and PHP.</p>
+            <a class="text-link" href="project-14.html">Explore the CRUD demo ↗</a>
+          </article>
+          <article class="card" data-reveal>
+            <h3>Restaurant Menu Interface</h3>
+            <p>Bootstrap pages for browsing dishes and offers.</p>
+            <a class="text-link" href="project-15.html">Explore the menu interface ↗</a>
           </article>
         </div>
       </div>
