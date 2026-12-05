@@ -200,7 +200,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .cta { grid-template-columns: 1fr; }
 .muted, .footer-main a, .footer-main p, .footer-bottom { color: var(--muted); }
 .site-footer { background: #f2f5f8; border-top: 1px solid var(--border); }
-.site-footer .brand-mark { display: inline-grid; margin-right: .5rem; }
+.site-header .brand img, .site-footer .portfolio-logo { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
 .case-body { display: grid; gap: 1.25rem; margin-block: 0 3rem; }
 .case-body .panel { padding: clamp(1rem, 4vw, 2rem); }
 .case-body h2 { color: var(--navy); font-size: 1.5rem; font-weight: 750; margin-bottom: .65rem; }
@@ -223,6 +223,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 """
 
 HOME_CSS = """
+    .brand img, .footer-brand img { width: clamp(8.5rem, 22vw, 11.875rem); height: auto; }
     .hero-image.portrait { width: min(100%, 26rem); justify-self: center; aspect-ratio: 1; object-fit: cover; }
     .home-split { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: clamp(1rem, 5vw, 4rem); }
     .home-split .kicker { margin-bottom: .5rem; }
@@ -329,7 +330,10 @@ def update_sitemap():
 
 def main():
     write('assets/site-theme.css', INNER_CSS.lstrip())
-    home = read('index.html')
+    write('assets/logo.svg', read('assets/logo.svg').replace('#2563eb', '#277d2e'))
+    logo = '<img class="portfolio-logo" src="assets/logo.svg?v=green-v1" alt="Shoaib Ahmad — Frontend &amp; WordPress" width="190" height="46">'
+    home = read('index.html').replace('<span aria-hidden="true">SA</span> Shoaib Ahmad', logo)
+    home = home.replace('<p>&copy; 2026 Shoaib Ahmad</p>', '<div class="footer-brand">' + logo + '<p>&copy; 2026 Shoaib Ahmad</p></div>')
     portrait = Path(__file__).with_name('portrait.webp.base64')
     portrait_url = 'assets/shoaib-ahmad-portrait.webp'
     if portrait.exists():
@@ -354,6 +358,7 @@ def main():
         if path.stem in ('index', '404'):
             continue
         html = inner_theme(read(path.name), path.stem)
+        html = html.replace('<span class="brand-mark" aria-hidden="true">SA</span> Shoaib Ahmad', logo)
         if path.stem in ('projects', 'project-9'):
             html = sub(r'(?<!Helpknx — )Job Application Platform', 'Helpknx — Job Application Platform', html)
         if path.stem in ('projects', 'project-5'):
