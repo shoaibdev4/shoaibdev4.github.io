@@ -264,6 +264,9 @@ AR_OM = {
     'All': 'الكل', 'all categories': 'جميع الفئات', 'Enterprise UI': 'واجهات الأعمال',
     'Web application': 'تطبيق ويب', 'Frontend': 'واجهات أمامية',
     'No projects in this category.': 'لا توجد مشاريع في هذه الفئة.',
+    'Department': 'القسم', 'Accounting': 'المحاسبة', 'Research': 'الأبحاث', 'Sales': 'المبيعات',
+    'Employee': 'الموظف', 'Job': 'الوظيفة', 'President': 'الرئيس', 'Manager': 'المدير',
+    'Clerk': 'كاتب', 'Analyst': 'محلل', 'Salesman': 'مندوب مبيعات', 'Session State:': 'حالة الجلسة:',
     'Templates & layout': 'القوالب والتخطيط', 'Templates and technologies': 'القوالب والتقنيات',
     'WhatsApp': 'واتساب', 'Chat on WhatsApp': 'راسلني عبر واتساب',
     'Overview': 'نظرة عامة', 'The project': 'المشروع', 'Purpose': 'هدف المشروع',
@@ -354,6 +357,14 @@ LANGUAGE_JS = r"""
   const attributes = new WeakMap();
   let language = 'en';
 
+  const departmentNames = ['Accounting', 'Research', 'Sales'];
+  function normalize(value) {
+    return value.replace(/^(\d+ employees in )(.+)$/, (text, prefix, department) => {
+      const original = departmentNames.find(name => dictionary[name] === department);
+      return original ? prefix + original : text;
+    });
+  }
+
   function arabic(value) {
     if (Object.hasOwn(dictionary, value)) return dictionary[value];
     let match = value.match(/^Showing (\d+) of (\d+) projects \((.+)\)$/);
@@ -362,6 +373,10 @@ LANGUAGE_JS = r"""
     if (match) return `عرض جميع المشاريع (${match[1]})`;
     match = value.match(/^(\d+) projects$/);
     if (match) return `${match[1]} مشروعًا`;
+    match = value.match(/^(\d+) employees in (.+)$/);
+    if (match) return `عدد الموظفين: ${match[1]} — ${dictionary[match[2]] ?? match[2]}`;
+    match = value.match(/^Opening your email app with a draft to (.+?)\. Review it and press send there\. If nothing opens, email .+ directly\.$/);
+    if (match) return `جارٍ فتح مسودة في تطبيق البريد إلى ${match[1]}. راجعها وأرسلها من التطبيق. إذا لم يُفتح التطبيق، راسلني مباشرة.`;
     return value;
   }
 
@@ -372,7 +387,8 @@ LANGUAGE_JS = r"""
     if (!originals.has(node) || rendered.get(node) !== value) originals.set(node, value);
     const source = originals.get(node);
     const key = source.trim();
-    const next = language === 'ar-OM' ? source.replace(key, () => arabic(key)) : source;
+    const english = normalize(key);
+    const next = source.replace(key, () => language === 'ar-OM' ? arabic(english) : english);
     rendered.set(node, next);
     if (value !== next) node.nodeValue = next;
   }
@@ -410,10 +426,16 @@ LANGUAGE_JS = r"""
   const dynamic = new MutationObserver(records => {
     for (const { target } of records) {
       if (target.nodeType === Node.TEXT_NODE) updateText(target);
-      else for (const node of target.childNodes) if (node.nodeType === Node.TEXT_NODE) updateText(node);
+      else for (const node of target.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) updateText(node);
+        else if (node.nodeType === Node.ELEMENT_NODE && !rendered.has(node)) {
+          const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) updateText(walker.currentNode);
+        }
+      }
     }
   });
-  for (const element of document.querySelectorAll('.nav-toggle-label, [data-project-count], [data-draft-status]')) {
+  for (const element of document.querySelectorAll('.nav-toggle-label, [data-project-count], [data-draft-status], [data-lov-summary], [data-lov-rows]')) {
     dynamic.observe(element, { childList: true, characterData: true, subtree: true });
   }
 })();
@@ -435,10 +457,10 @@ def header(current):
             '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">'
             + icon('menu') + '<span class="nav-toggle-label">Menu</span></button>'
             '<nav id="site-nav" class="site-nav" aria-label="Main"><ul>' + ''.join(links)
-            + '<li class="language-switch" role="group" aria-label="Language / اللغة" hidden>'
+            + '<li><div class="language-switch" role="group" aria-label="Language / اللغة" hidden>'
             '<button type="button" data-lang="en" lang="en" dir="ltr" aria-pressed="true">English</button>'
             '<button type="button" data-lang="ar-OM" lang="ar-OM" dir="rtl" aria-pressed="false">العربية (عُمان)</button>'
-            '</li></ul></nav>'
+            '</div></li></ul></nav>'
             '</div></header>')
 
 
