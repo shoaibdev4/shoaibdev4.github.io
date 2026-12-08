@@ -54,7 +54,13 @@
     const cards = [...document.querySelectorAll('[data-category]')];
     const count = document.querySelector('[data-project-count]');
     const empty = document.querySelector('[data-filter-empty]');
-    const apply = value => {
+    const categoryUrl = value => {
+      const url = new URL(location.href);
+      if (value === 'All') url.searchParams.delete('category');
+      else url.searchParams.set('category', value);
+      return `${url.pathname}${url.search}${url.hash}`;
+    };
+    const apply = (value, push = false) => {
       let visible = 0;
       cards.forEach(card => {
         const show = value === 'All' || card.dataset.category === value;
@@ -65,8 +71,16 @@
       const label = value === 'All' ? 'all categories' : value;
       count.textContent = `Showing ${visible} of ${cards.length} projects (${label})`;
       if (empty) empty.hidden = visible > 0;
+      if (push) history.pushState({ category: value }, '', categoryUrl(value));
     };
-    buttons.forEach(button => button.addEventListener('click', () => apply(button.dataset.filter)));
+    buttons.forEach(button => button.addEventListener('click', () => apply(button.dataset.filter, true)));
+    const valid = ['All', ...new Set(cards.map(card => card.dataset.category))];
+    const requested = new URL(location.href).searchParams.get('category');
+    apply(valid.includes(requested) ? requested : 'All');
+    addEventListener('popstate', () => {
+      const value = new URL(location.href).searchParams.get('category') || 'All';
+      apply(valid.includes(value) ? value : 'All');
+    });
     filterGroup.hidden = false;
   }
 
@@ -76,19 +90,59 @@
     const status = form.querySelector('[data-draft-status]');
     const address = form.dataset.address;
     fields.disabled = false;
+    const copyButton = form.querySelector('[data-copy-draft]');
+    let draft = '';
+    const setError = (input, message) => {
+      let error = input.parentElement.querySelector('[data-inline-error]');
+      if (!error) {
+        error = document.createElement('p');
+        error.dataset.inlineError = '';
+        error.setAttribute('role', 'alert');
+        error.className = 'field-error';
+        input.parentElement.append(error);
+      }
+      error.textContent = message;
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    };
     form.addEventListener('submit', event => {
       event.preventDefault();
-      if (!form.reportValidity()) return;
       const data = new FormData(form);
       const name = String(data.get('name')).trim();
       const email = String(data.get('email')).trim();
       const topic = String(data.get('topic') || 'Project enquiry').trim();
       const message = String(data.get('message')).trim();
+      setError(form.elements.name, name ? '' : 'Enter your name.');
+      setError(form.elements.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Enter a valid email address.');
+      setError(form.elements.message, message.length >= 10 ? '' : 'Enter at least 10 characters.');
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) {
+        status.textContent = 'Please correct the marked fields.';
+        form.querySelector('[aria-invalid="true"]')?.focus();
+        return;
+      }
       const subject = `${topic} — from ${name}`;
       const body = `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`;
+      draft = `To: ${address}\nSubject: ${subject}\n\n${body}`;
       status.textContent = `Opening your email app with a draft to ${address}. Review it and press send there. If nothing opens, email ${address} directly.`;
-      // The draft goes to the visitor's mail client; nothing is added to this page's address.
+      if (copyButton) copyButton.hidden = false;
       window.location.href = `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+    copyButton?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(draft);
+        status.textContent = 'Draft copied. Paste it into your email app.';
+      } catch {
+        status.textContent = 'Could not access the clipboard. Select and copy the draft below.';
+        let textarea = form.querySelector('[data-draft-copy-text]');
+        if (!textarea) {
+          textarea = document.createElement('textarea');
+          textarea.dataset.draftCopyText = '';
+          textarea.readOnly = true;
+          textarea.setAttribute('aria-label', 'Email draft');
+          form.append(textarea);
+        }
+        textarea.value = draft;
+        textarea.select();
+      }
     });
   });
 

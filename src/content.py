@@ -86,7 +86,7 @@ PROJECTS = [
     ),
     dict(
         n=4, title='Zahida Medical Complex', category='WordPress',
-        summary='A healthcare website presenting medical services, doctors, departments, and appointment and contact options.',
+        summary='Services, doctor profiles and appointment paths for a healthcare website.',
         purpose='Patients need to find a service, a doctor, or a way to book an appointment quickly, on any screen size.',
         role=[
             'Built the website in WordPress with Elementor page layouts.',
@@ -104,7 +104,7 @@ PROJECTS = [
         shots=[('zahida-home', 'Homepage of the live Zahida Medical Complex website.')],
     ),
     dict(
-        n=5, title='AD-WISE Study Visa Consultancy', category='WordPress',
+        n=5, title='Study Visa', category='WordPress',
         summary='A consultancy website with visa services, country information, testimonials, FAQs, and consultation calls to action.',
         purpose='Students comparing study destinations need clear service information and a direct way to book a consultation.',
         role=[
@@ -120,12 +120,12 @@ PROJECTS = [
               ('CSS', 'Visual styling, layout, and responsive behaviour')],
         skills=['wordpress', 'frontend'],
         live='https://adwiseconsultant.com/',
-        shots=[('adwise-home', 'Homepage of the live AD-WISE Study Visa Consultancy website.')],
+        shots=[('adwise-home', 'Homepage of the live Study Visa website.')],
     ),
     dict(
         n=6, title='Professional Alliance Website', category='WordPress',
-        summary='A corporate website showcasing enterprise transformation services, business verticals, client references, and case studies.',
-        purpose='A technology company needed to present its services, business verticals, and client work in a professional way.',
+        summary='A corporate WordPress website presenting enterprise services and technology solutions through clear service, vertical, and brand sections.',
+        purpose='A technology company needed a clear corporate presentation for its services, business verticals, solutions, and case-study-style references.',
         role=[
             'Built the corporate website in WordPress with Elementor.',
             'Created service sections, business vertical pages, and brand showcases.',
@@ -383,7 +383,7 @@ SKILLS = {
             'Six WordPress websites and pages in this portfolio, covering healthcare, consultancy, corporate, specialist services, and bookings.',
             'Elementor page layouts with consistent sections across pages, styled with custom CSS.',
             'PHP and JavaScript customization for a booking flow: event categories, time slots, availability checks, and admin approval.',
-            'Appointment and contact paths (Zahida Medical Complex) and consultation calls to action (AD-WISE).',
+            'Appointment and contact paths (Zahida Medical Complex) and consultation calls to action (Study Visa).',
             'Bilingual English and Arabic content with expandable biographies (Oman Society of Engineers).',
         ],
         capabilities=[
@@ -588,7 +588,7 @@ SKILLS = {
         ],
         demonstrated=[
             'Responsive layouts and reusable UI components with Tailwind CSS in my frontend role.',
-            'The first version of this portfolio was built with Tailwind CSS, and its build still compiles the stylesheet with the Tailwind CLI.',
+            'This portfolio is built with Tailwind CSS compilation and a shared CSS design system.',
         ],
         capabilities=[
             'Layout grids that change columns at each breakpoint.',
@@ -606,7 +606,7 @@ SKILLS = {
         code=('Illustrative responsive card grid',
               '<div class="grid grid-cols-1 gap-6 md:grid-cols-3">\n  <article class="rounded-xl border border-slate-200 p-6">\n    <h3 class="text-lg font-semibold">WordPress websites</h3>\n    <p class="mt-2 text-slate-600">Business sites that staff can update.</p>\n  </article>\n</div>'),
         tools=['Tailwind CSS', 'Tailwind CLI', 'CSS3', 'HTML5'],
-        projects=[], related=['frontend', 'bootstrap'], evidence='experience',
+        projects=[16], related=['frontend', 'bootstrap'], evidence='experience',
     ),
     'bootstrap': dict(
         title='Bootstrap', page='Bootstrap', icon='grid', group='Frontend',
@@ -618,7 +618,7 @@ SKILLS = {
             'Quick, consistent prototypes and multi-page interfaces.',
         ],
         demonstrated=[
-            'Five frontend projects in this portfolio use Bootstrap for layout and components.',
+            'Six project entries in this portfolio use Bootstrap for layout and components.',
             'Bootstrap 5 menu pages and cards in the Restaurant Menu Interface.',
             'A Bootstrap modal form for adding users in the CRUD Interface Demo.',
         ],

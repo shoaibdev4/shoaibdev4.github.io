@@ -20,7 +20,7 @@ On Windows, if `python3` opens the Microsoft Store, run `python src/complete_sit
 
 | Path | What it is |
 | --- | --- |
-| `src/content.py` | All page content: profile, 15 projects, 10 skill pages, process, experience. Edit text here. |
+| `src/content.py` | All page content: profile, 28 projects, 10 skill pages, process, experience. Edit text here. |
 | `src/complete_site.py` | Page templates and the build. Deletes and regenerates `dist/` on every run. |
 | `src/input.css` | The design system: tokens (colour, type, spacing), components, and responsive rules. |
 | `src/static/` | Logo, favicon, icon sprite, `site.js`, and optimized images. Copied to `dist/assets/`. |
@@ -34,7 +34,7 @@ to GitHub Pages.
 
 ## Pages
 
-Home, About, Skills, Experience, Projects, Contact, 15 project pages (`project-1.html` … `project-15.html`),
+Home, About, Skills, Experience, Projects, Contact, Remote services, 28 project pages (`project-1.html` … `project-28.html`),
 10 skill pages (`skill-*.html`), and a 404 page.
 
 ## Content rules

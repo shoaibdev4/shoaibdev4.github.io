@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
 STATIC = Path(__file__).resolve().parent / 'static'
 SITE = 'https://shoaibdev4.github.io/'
-V = '20261205'  # cache-busting version for CSS, JS, icons, and favicon
+V = '20261208'  # cache-busting version for CSS, JS, icons, and favicon
 YEAR = date.today().year
 
 BY_N = {p['n']: p for p in PROJECTS}
@@ -76,7 +76,7 @@ PORTRAIT_CSS = """
 }
 .portrait-composition::before {
   inset: 11% 12% 5% 0; border-radius: 1.7rem;
-  background: linear-gradient(145deg, #ffcf53, #f3ae23);
+  background: #a84b20;
   transform: rotate(-4deg);
 }
 .portrait-composition::after {
@@ -204,12 +204,19 @@ def project_layout(p):
 
 def project_card(p, i=0, filterable=False):
     category = f' data-category="{e(p["category"])}"' if filterable else ''
+    media = ''
+    if p.get('shots'):
+        key, alt = p['shots'][0]
+        media = f'<div class="project-media">{img(key, alt, "(min-width: 60rem) 28rem, 88vw")}</div>'
+    label = 'Practice / fork' if p.get('repo') and p['n'] >= 16 else 'Project'
+    if p['n'] in (14, 15): label = 'Practice project'
     return (f'<article class="card project-card project-text-card"{category} data-reveal style="--i:{i % 6}">'
-            f'<div class="card-body"><p class="card-kicker">{e(p["category"])}</p>'
-            f'<h3>{e(p["title"])}</h3><p class="project-summary">{e(p["summary"])}</p>'
-            '<dl class="project-layout"><dt>Templates &amp; layout</dt>'
-            f'<dd>{e(project_layout(p))}</dd></dl>'
-            f'{tags([name for name, _ in p["tech"]])}</div></article>')
+            f'{media}<div class="card-body"><p class="card-kicker">{e(p["category"])}</p>'
+            f'<h3><a class="card-link" href="/project-{p["n"]}.html" aria-label="{e("View " + p["title"])}">{e(p["title"])}</a></h3>'
+            f'<p class="project-summary">{e(p["summary"])}</p>'
+            f'<dl class="project-layout"><dt>{label} scope</dt><dd>{e(project_layout(p))}</dd></dl>'
+            f'{tags([name for name, _ in p["tech"]])}'
+            f'<div class="card-actions"><a class="text-link" href="/project-{p["n"]}.html">View project{icon("arrow-right")}</a></div></div></article>')
 
 
 def project_grid(numbers, filterable=False):
@@ -262,6 +269,23 @@ AR_OM = {
     'View projects': 'عرض المشاريع', 'See the projects': 'عرض المشاريع', 'All projects': 'جميع المشاريع',
     'Featured work': 'أعمال مختارة', 'Selected projects': 'مشاريع مختارة', 'Portfolio': 'معرض الأعمال',
     'What I worked on': 'مساهمتي في المشروع', 'View case study': 'عرض تفاصيل المشروع',
+    'My verified role': 'دوري المؤكد',
+    'What I built': 'ما قمت ببنائه',
+    'Project overview': 'نظرة عامة على المشروع',
+    'Evidence and links': 'الأدلة والروابط',
+    'Project type': 'نوع المشروع',
+    'Scope': 'النطاق',
+    'Project': 'مشروع',
+    'Practice or reference project': 'مشروع تدريبي أو مرجعي',
+    'Practice project': 'مشروع تدريبي',
+    'Visit live website': 'زيارة الموقع المباشر',
+    'View source on GitHub': 'عرض المصدر على GitHub',
+    'Back to archive': 'العودة إلى الأرشيف',
+    'Previous project': 'المشروع السابق',
+    'Next project': 'المشروع التالي',
+    'View project': 'عرض المشروع',
+    'Project scope': 'نطاق المشروع',
+    'Practice / fork scope': 'نطاق التدريب أو الفرع', 'View case study': 'عرض تفاصيل المشروع',
     'Read case study': 'اقرأ تفاصيل المشروع', 'Case study': 'تفاصيل المشروع',
     'Visit live site': 'زيارة الموقع', 'Visit live website': 'زيارة الموقع', 'Live site': 'الموقع المباشر',
     'View source on GitHub': 'عرض الكود على GitHub', 'GitHub repository': 'مستودع GitHub',
@@ -287,6 +311,15 @@ AR_OM = {
     'Send a message': 'أرسل رسالة', 'Your message': 'رسالتك', 'Your name': 'اسمك',
     'Email address': 'عنوان البريد الإلكتروني', '(required)': '(مطلوب)', 'Topic': 'الموضوع',
     'Project details': 'تفاصيل المشروع', 'Open email draft': 'افتح مسودة البريد',
+    'Copy draft': 'نسخ المسودة',
+    'Draft copied. Paste it into your email app.': 'تم نسخ المسودة. الصقها في تطبيق البريد.',
+    'Could not access the clipboard. Select and copy the draft below.': 'تعذر الوصول إلى الحافظة. حدّد المسودة وانسخها أدناه.',
+    'Could not access the clipboard. Copy the text shown below.': 'تعذر الوصول إلى الحافظة. انسخ النص الظاهر أدناه.',
+    'Email draft': 'مسودة البريد الإلكتروني',
+    'Please correct the marked fields.': 'يرجى تصحيح الحقول المحددة.',
+    'Enter your name.': 'أدخل اسمك.',
+    'Enter a valid email address.': 'أدخل بريدًا إلكترونيًا صحيحًا.',
+    'Enter at least 10 characters.': 'أدخل 10 أحرف على الأقل.',
     'Contact directly': 'تواصل مباشرة', 'Email me directly': 'راسلني مباشرة',
     'Website or WordPress': 'موقع ويب أو ووردبريس', 'Oracle APEX application': 'تطبيق Oracle APEX',
     'Frontend or UI work': 'تطوير الواجهات', 'Job opportunity': 'فرصة عمل', 'Something else': 'موضوع آخر',
@@ -502,47 +535,6 @@ def person_ld():
             'knowsAbout': ['WordPress', 'Elementor', 'Oracle APEX', 'Frontend development', 'PHP', 'Tailwind CSS', 'Bootstrap']}
 
 
-BLUE_YELLOW_CSS = """
-:root {
-  --yellow: #ffd24d;
-  --yellow-hover: #f4bd28;
-  --yellow-soft: #fff7d8;
-  --yellow-line: #ead48b;
-}
-::selection { background: var(--yellow); color: var(--navy); }
-.site-header {
-  border-image: linear-gradient(to right, var(--accent) 0 66%, var(--yellow) 66% 100%) 1;
-  border-image-slice: 1 0 0;
-}
-.site-nav a[aria-current]:not(.nav-cta) {
-  background: var(--yellow-soft); box-shadow: inset 0 -2px 0 var(--yellow-hover);
-}
-.hero {
-  background: radial-gradient(ellipse at 86% 28%, #ffe59590, transparent 47%),
-    linear-gradient(145deg, #f5f8ff, var(--accent-soft) 62%, var(--yellow-soft));
-}
-.page-hero { background: linear-gradient(135deg, #f4f7ff 0 45%, var(--yellow-soft)); }
-.section-tint, .site-footer { background: var(--yellow-soft); border-color: var(--yellow-line); }
-.section + .section-tint, .section-tint + .section { border-color: var(--yellow-line); }
-.eyebrow::before { background: var(--yellow-hover); }
-.eyebrow-light { color: var(--yellow); }
-.icon-tile, .project-text-card .project-layout { background: var(--yellow-soft); }
-.project-text-card.project-card { border-block-start-color: var(--yellow-hover); }
-.cta-band, .contact-band { background: linear-gradient(120deg, var(--navy), var(--accent-strong)); }
-.btn-light, .filter-btn[aria-pressed="true"] {
-  background: var(--yellow); border-color: var(--yellow); color: var(--navy);
-}
-.filter-btn[aria-pressed="true"] .filter-count {
-  background: var(--navy); color: white;
-}
-.btn-light:hover, .filter-btn[aria-pressed="true"]:hover {
-  background: var(--yellow-hover); border-color: var(--yellow-hover); color: var(--navy);
-}
-@media (max-width: 52rem) {
-  .js .site-nav a[aria-current]:not(.nav-cta) { box-shadow: inset 3px 0 0 var(--yellow-hover); }
-  .js[dir="rtl"] .site-nav a[aria-current]:not(.nav-cta) { box-shadow: inset -3px 0 0 var(--yellow-hover); }
-}
-"""
 
 
 def document(path, title, description, body, current, og_image='/assets/img/shoaib-ahmad-portrait-720.webp',
@@ -574,7 +566,6 @@ def document(path, title, description, body, current, og_image='/assets/img/shoa
 <link rel="stylesheet" href="/assets/styles.css?v={V}">
 {portrait_style}
 <style>{LANGUAGE_CSS}{PROJECT_CARD_CSS}</style>
-<link rel="stylesheet" href="/assets/blue-yellow.css?v=1">
 <script src="/assets/site.js?v={V}" defer></script>
 <script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>
 </head>
@@ -858,18 +849,20 @@ def experience_page():
             '<p>Developed responsive web pages, reusable UI components, Oracle APEX dashboards, and WordPress websites using modern frontend technologies.</p></div></article>')
     areas = ''
     for i, a in enumerate(EXPERIENCE_AREAS):
-        links = ''.join(f'<li>{e(BY_N[n]["title"])}</li>' for n in a['projects'])
+        links = ''.join(f'<li><a href="/project-{n}.html">{e(BY_N[n]["title"])}</a></li>' for n in a['projects'])
         areas += (f'<article class="card exp-card" data-reveal style="--i:{i}"><div class="exp-head"><span class="icon-tile">{icon(a["icon"])}</span>'
                   f'<h3>{e(a["title"])}</h3></div>{check_list(a["points"])}'
                   f'<p class="small related-label">Tools</p>{tags(a["tools"])}'
                   f'<p class="small related-label">Relevant projects</p><ul class="plain-links">{links}</ul>'
                   f'<a class="text-link" href="{skill_url(a["skill"])}">Skill details{icon("arrow-right")}</a></article>')
     counts = ''.join(
-        f'<div class="stat card" data-reveal style="--i:{i}"><span class="stat-num">{sum(p["category"] == c for p in PROJECTS)}</span>'
-        f'<span class="stat-label">{icon(CATEGORY_ICON[c])}{e(c)}</span></div>' for i, c in enumerate(CATEGORIES))
+        f'<a class="stat card" href="/projects.html?category={e(c.replace(" ", "%20"))}" data-reveal style="--i:{i}"><span class="stat-num">{sum(p["category"] == c for p in PROJECTS)}</span>'
+        f'<span class="stat-label">{icon(CATEGORY_ICON[c])}{e(c)}</span></a>' for i, c in enumerate(CATEGORIES))
     edu = (f'<article class="card role-card" data-reveal><span class="icon-tile icon-tile-lg">{icon("cap")}</span>'
            f'<div><h3>{e(PERSON["education"][0])}</h3><p class="role-meta">{e(PERSON["education"][1])}</p></div></article>')
-    body = (hero + section(role, 'Current role', 'Role', sid='role')
+    owner_confirm = ('<p class="callout"><span><strong>Owner confirmation required:</strong> employer name and role dates, '
+                     'degree completion year/status, and whether the displayed 3+ year experience statement is current.</span></p>')
+    body = (hero + section(role + owner_confirm, 'Current role', 'Role', sid='role')
             + section(f'<div class="card-grid card-grid-3">{areas}</div>', 'Type of work', 'Responsibilities',
                       'What I did, the tools I used, and where to see the results.', sid='work-types', tint=True)
             + section(f'<div class="stats">{counts}</div>', 'Projects by type', 'Portfolio',
@@ -900,7 +893,37 @@ def projects_page():
 
 def project_page(p):
     hero = page_hero(p['title'], p['summary'], [('Projects', '/projects.html'), (p['title'], '')], p['category'])
-    body = hero + section(project_card(p), 'Templates and technologies', sid='details')
+    scope = 'Practice or reference project' if p['n'] >= 14 and (p.get('repo') or p['n'] == 14) else 'Project'
+    shots = ''
+    if p.get('shots'):
+        shot_cards = []
+        for key, alt in p['shots']:
+            shot_cards.append('<figure class="shot">' + img(key, alt, '(min-width: 60rem) 42rem, 92vw') +
+                              f'<figcaption>{e(alt)}' + (' ' + e(p.get('shot_source', '')) if p.get('shot_source') else '') + '</figcaption></figure>')
+        shots = '<div class="shots">' + ''.join(shot_cards) + '</div>'
+    links = ''
+    if p.get('live'):
+        links += f'<a class="btn btn-primary" href="{e(p["live"])}" target="_blank" rel="noopener">Visit live website{icon("arrow-up-right")}</a>'
+    if p.get('repo'):
+        links += f'<a class="btn btn-secondary" href="{e(p["repo"])}" target="_blank" rel="noopener">View source on GitHub{icon("github")}</a>'
+    overview = ('<div class="detail-layout"><article class="prose">'
+                f'<p class="detail-lead">{e(p["purpose"])}</p><h2>My verified role</h2>{check_list(p["role"])}'
+                '<h2>What I built</h2>' + check_list(p['features']) + '</article>'
+                '<aside class="card glance"><h2>At a glance</h2><dl>'
+                f'<div><dt>Project type</dt><dd>{e(p["category"])}</dd></div>'
+                f'<div><dt>Scope</dt><dd>{scope}</dd></div>'
+                f'<div><dt>Focus</dt><dd>{e(p["focus"])}</dd></div></dl>{tags([name for name, _ in p["tech"]])}'
+                f'<p class="small">{e(p.get("note", ""))}</p></aside></div>')
+    body = hero + section(overview + shots, 'Project overview', sid='details')
+    if links:
+        body += section(f'<div class="actions">{links}</div>', 'Evidence and links', sid='links', tint=True)
+    prev_n = p['n'] - 1 if p['n'] > 1 else TOTAL
+    next_n = p['n'] + 1 if p['n'] < TOTAL else 1
+    body += ('<nav class="container pager" aria-label="Project navigation">'
+             f'<a class="pager-link" href="/project-{prev_n}.html">{icon("arrow-left")}<span><small>Previous project</small>{e(BY_N[prev_n]["title"])}</span></a>'
+             f'<a class="pager-all" href="/projects.html?category={e(p["category"].replace(" ", "%20"))}">Back to archive</a>'
+             f'<a class="pager-link pager-next" href="/project-{next_n}.html"><span><small>Next project</small>{e(BY_N[next_n]["title"])}</span>{icon("arrow-right")}</a>'
+             '</nav>')
     return document(f'project-{p["n"]}.html', f'{p["title"]} | Shoaib Ahmad', p['summary'], body, 'project')
 
 
@@ -924,6 +947,7 @@ def contact_page():
             '<textarea id="message" name="message" rows="6" minlength="10" maxlength="3000" required aria-describedby="message-hint"></textarea>'
             '<p class="hint" id="message-hint">What you want to build, your timeline, and any links. At least 10 characters.</p></div>'
             f'<button class="btn btn-primary" type="submit">{icon("send")}Open email draft</button>'
+            '<button class="btn btn-secondary" type="button" data-copy-draft hidden>Copy draft</button>'
             '<p class="form-status" data-draft-status role="status" aria-live="polite"></p></fieldset>'
             f'<noscript><p class="callout"><span>The draft form needs JavaScript. Please email <a href="mailto:{PERSON["email"]}">{PERSON["email"]}</a> directly.</span></p></noscript>'
             f'<p class="small">Prefer not to use the form? <a href="mailto:{PERSON["email"]}">Email me directly</a>.</p></form>')
@@ -981,7 +1005,6 @@ def build():
     for name, text in pages.items():
         write(name, text)
     urls = [SITE] + [SITE + n for n in pages if n not in ('index.html', '404.html')]
-    write('assets/blue-yellow.css', BLUE_YELLOW_CSS.lstrip())
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
