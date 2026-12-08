@@ -66,7 +66,7 @@ PROJECTS = [
         skills=['python', 'django'],
     ),
     dict(
-        n=3, title='Hall Booking Management System', category='WordPress',
+        n=3, title='Palace Event Booking', category='WordPress',
         summary='A responsive WordPress booking site with event categories, time slots, availability checks, and admin approval.',
         purpose='Visitors explore event options and request a booking for an available time slot, while the venue approves requests through an organized workflow.',
         role=[
@@ -78,14 +78,12 @@ PROJECTS = [
                   'Arabic interface with an English option'],
         focus='Letting visitors explore booking options while keeping the approval process organized.',
         tech=[('WordPress', 'Website content and page management'),
-              ('PHP', 'Server-side logic and WordPress customization'),
+              ('Custom PHP', 'Booking rules, availability and admin approval'),
               ('JavaScript', 'Booking interactions and dynamic behaviour')],
         skills=['wordpress', 'php'],
-        live='https://darkorange-fly-767885.hostingersite.com/book-the-hall/',
-        shots=[('hall-home', 'Hall booking page of the live website, in Arabic with an English language option.')],
     ),
     dict(
-        n=4, title='Zahida Medical Complex', category='WordPress',
+        n=4, title='Healthcare Services & Appointments', category='WordPress',
         summary='Services, doctor profiles and appointment paths for a healthcare website.',
         purpose='Patients need to find a service, a doctor, or a way to book an appointment quickly, on any screen size.',
         role=[
@@ -100,8 +98,6 @@ PROJECTS = [
               ('Elementor', 'Page composition and layout customization'),
               ('CSS', 'Visual styling, layout, and responsive behaviour')],
         skills=['wordpress', 'frontend'],
-        live='https://zahidamedicalcomplex.com/',
-        shots=[('zahida-home', 'Homepage of the live Zahida Medical Complex website.')],
     ),
     dict(
         n=5, title='Study Visa', category='WordPress',
@@ -119,11 +115,9 @@ PROJECTS = [
               ('Elementor', 'Page composition and layout customization'),
               ('CSS', 'Visual styling, layout, and responsive behaviour')],
         skills=['wordpress', 'frontend'],
-        live='https://adwiseconsultant.com/',
-        shots=[('adwise-home', 'Homepage of the live Study Visa website.')],
     ),
     dict(
-        n=6, title='Professional Alliance Website', category='WordPress',
+        n=6, title='Enterprise Technology Services', category='WordPress',
         summary='A corporate WordPress website presenting enterprise services and technology solutions through clear service, vertical, and brand sections.',
         purpose='A technology company needed a clear corporate presentation for its services, business verticals, solutions, and case-study-style references.',
         role=[
@@ -139,7 +133,7 @@ PROJECTS = [
         skills=['wordpress'],
     ),
     dict(
-        n=7, title='Safe Radiation Website', category='WordPress',
+        n=7, title='Radiation Safety Services', category='WordPress',
         summary='A corporate website presenting radiation safety services, NORM assessment and training, calibration, products, and badge services.',
         purpose='A specialist radiation safety company needed technical services and products organized so visitors can find the right one.',
         role=[
@@ -155,7 +149,7 @@ PROJECTS = [
         skills=['wordpress'],
     ),
     dict(
-        n=8, title='Highbooster Video Streaming Application', category='Frontend',
+        n=8, title='Video Streaming Interface', category='Frontend',
         summary='A responsive entertainment interface for browsing movies, videos, short-form content, graphics, and music.',
         purpose='Bring several entertainment categories into one interface with straightforward navigation.',
         role=[
@@ -170,7 +164,7 @@ PROJECTS = [
         skills=['frontend', 'bootstrap'],
     ),
     dict(
-        n=9, title='Helpknx — Job Application Platform', category='Frontend',
+        n=9, title='Job Application Portal', category='Frontend',
         summary='A job application interface supporting candidate profiles, document uploads, and simple navigation.',
         purpose='Candidates need to complete an application, manage a profile, and upload documents without getting lost.',
         role=[
@@ -185,7 +179,7 @@ PROJECTS = [
         skills=['frontend', 'bootstrap'],
     ),
     dict(
-        n=10, title='Balance CA Accounting Interface', category='Frontend',
+        n=10, title='Accounting Dashboard Interface', category='Frontend',
         summary='A financial dashboard interface for organizing accounting records, viewing reports, and simplifying financial information.',
         purpose='Accounting records and reports need to be readable at a glance.',
         role=[
@@ -200,7 +194,7 @@ PROJECTS = [
         skills=['frontend', 'bootstrap'],
     ),
     dict(
-        n=11, title='Rachel Brandon Designing Interiors', category='Frontend',
+        n=11, title='Interior Design Services', category='Frontend',
         summary='A responsive interior design website presenting design services, ideas, and home improvement offerings.',
         purpose='An interior designer needed one site for colour choices, home updates, and new-home design services.',
         role=[
@@ -215,7 +209,7 @@ PROJECTS = [
         skills=['frontend', 'bootstrap'],
     ),
     dict(
-        n=12, title='Oman Society of Engineers — Professional Bodies', category='WordPress',
+        n=12, title='Bilingual Professional Directory', category='WordPress',
         summary='A bilingual Elementor page that makes professional body profiles easier to browse.',
         purpose='Present members of professional bodies in English and Arabic, with long biographies that stay readable on small screens.',
         role=[
@@ -244,10 +238,6 @@ PROJECTS = [
         tech=[('Oracle APEX', 'Page Designer, regions, and buttons'),
               ('Dynamic Actions', 'Show and Hide actions triggered by button clicks')],
         skills=['apex'],
-        repo='https://github.com/shoaibdev4/hide-region-width-dynamic-action',
-        shots=[('apex-show-hide-1', 'Runtime view: the first region is visible after clicking the first button.'),
-               ('apex-show-hide-2', 'Runtime view: the second button shows the other region instead.')],
-        shot_source='Screenshots from the project’s GitHub repository.',
     ),
     dict(
         n=14, title='CRUD Interface Demo', category='Web application',
@@ -263,7 +253,6 @@ PROJECTS = [
         tech=[('HTML', 'Form and table markup'), ('CSS', 'Custom styling'), ('Bootstrap', 'Modal form and layout'),
               ('JavaScript', 'Interface interactions'), ('PHP', 'Server-side page in the source')],
         skills=['php', 'frontend', 'bootstrap'],
-        repo='https://github.com/shoaibdev4/CRUD',
     ),
     dict(
         n=15, title='Restaurant Menu Interface', category='Frontend',
@@ -278,89 +267,85 @@ PROJECTS = [
         focus='Organized navigation and consistent menu cards.',
         tech=[('HTML', 'Page structure'), ('CSS', 'Custom styles'), ('Bootstrap', 'Grid, navigation, and cards')],
         skills=['frontend', 'bootstrap'],
-        repo='https://github.com/shoaibdev4/working_cardsweb',
     ),
 ]
 
 # Verified public repository projects. Keep numbering continuous for project navigation.
 GITHUB_ADDITIONS = (
-    ('shoaibdev4.github.io', 'Developer Portfolio', 'Frontend',
+    ('Developer Portfolio', 'Frontend',
      'A GitHub Pages portfolio with a shared design system, responsive layouts, project filters, and skill pages.',
      'Static site generated from Python content and styled with Tailwind CSS.',
      'Portfolio generator, project archive, and skill pages',
      ('Python', 'Tailwind CSS', 'GitHub Pages'), ('frontend', 'tailwind', 'python')),
-    ('Portfolio', 'Earlier Portfolio Website', 'Frontend',
+    ('Earlier Portfolio Website', 'Frontend',
      'An earlier version of my developer portfolio with HTML pages and local image assets.',
      'Explore the portfolio’s earlier layout and content structure.',
      'Static portfolio pages and image assets',
      ('HTML', 'CSS'), ('frontend',)),
-    ('project', 'Restaurant Special Offers Prototype', 'Frontend',
+    ('Restaurant Special Offers Prototype', 'Frontend',
      'A menu prototype with a profile menu, special-offer controls, and repeated dish cards.',
      'Practise presenting restaurant promotions in a compact layout.',
      'Offer controls, food cards, and navigation',
      ('HTML', 'CSS'), ('frontend',)),
-    ('work-phone', 'Mobile Restaurant Menu Prototype', 'Frontend',
+    ('Mobile Restaurant Menu Prototype', 'Frontend',
      'A compact restaurant-menu practice project with separate main, filter, and button demo pages.',
      'Explore menu and filter controls for phone-sized layouts.',
      'Menu cards and filter-page mockup',
      ('HTML', 'CSS', 'Bootstrap'), ('frontend', 'bootstrap')),
-    ('y-project', 'Bootstrap Food Card Prototype', 'Frontend',
+    ('Bootstrap Food Card Prototype', 'Frontend',
      'A small Bootstrap practice project with food cards, an offers section, and a separate button example.',
      'Experiment with reusable Bootstrap cards and buttons.',
      'Food-card layout and button example',
      ('HTML', 'CSS', 'Bootstrap'), ('frontend', 'bootstrap')),
-    ('card-work', 'Food Card Layout Demo', 'Frontend',
+    ('Food Card Layout Demo', 'Frontend',
      'A frontend exercise with a restaurant navbar, food cards, and custom CSS.',
      'Try an alternative menu-card layout using a light background and custom navigation.',
      'Food cards and custom navbar',
      ('HTML', 'CSS'), ('frontend',)),
-    ('javascript', 'JavaScript Item Lister', 'Frontend',
+    ('JavaScript Item Lister', 'Frontend',
      'A JavaScript practice project with an item list, add-item controls, and a separate navbar example.',
      'Practise working with list elements and page interactions in JavaScript.',
      'Item list, buttons, and navbar example',
      ('HTML', 'CSS', 'JavaScript'), ('frontend',)),
-    ('Code-for-sir-shoaib', 'Scheduling Interface Practice', 'Frontend',
+    ('Scheduling Interface Practice', 'Frontend',
      'An HTML and CSS practice page for choosing one-on-one, group, and collective event types.',
      'Recreate a scheduling workflow as a static interface exercise.',
      'Event-type cards and navigation mockup',
      ('HTML', 'CSS'), ('frontend',)),
-    ('J-David-Baker', 'Developer Profile Layout Practice', 'Frontend',
+    ('Developer Profile Layout Practice', 'Frontend',
      'A static portfolio layout exercise using a sample developer profile, navigation, and a contact link.',
      'Practise structuring a professional profile landing page.',
      'Profile introduction, navigation, and contact link',
      ('HTML', 'CSS'), ('frontend',)),
-    ('email-template', 'HTML Email Templates', 'Frontend',
+    ('HTML Email Templates', 'Frontend',
      'A collection of HTML email layout experiments, including a webinar invitation and simple email designs.',
      'Explore different ways to structure announcements and invitations in HTML.',
      'Email invitation and reusable layout examples',
      ('HTML', 'CSS'), ('frontend',)),
-    ('check', 'Simple Email Layout Test', 'Frontend',
+    ('Simple Email Layout Test', 'Frontend',
      'A single-page HTML email experiment with placeholder copy and a compact message layout.',
      'Practise a minimal visual structure for an email template.',
      'Single-page email template',
      ('HTML', 'CSS'), ('frontend',)),
-    ('hop-project', 'Email and Form Experiments', 'Frontend',
+    ('Email and Form Experiments', 'Frontend',
      'A practice collection containing HTML email templates, Bootstrap form and table layouts, and a jQuery example.',
      'Explore frontend patterns for emails, forms, and tables.',
      'Email templates, forms, tables, and a jQuery example',
      ('HTML', 'Bootstrap', 'jQuery'), ('frontend', 'bootstrap')),
-    ('jQuery-filer_addons', 'jQuery Filer Add-ons Fork', 'Web application',
-     'A fork of CreativeDream’s jQuery Filer with thumbnail generation and queued upload examples described in its README.',
+    ('File Upload Add-ons', 'Web application',
+     'A practice reference for thumbnail generation and queued file uploads.',
      'A reference repository for studying file-upload and thumbnail flows.',
      'Canvas thumbnails and upload queues',
      ('JavaScript', 'jQuery', 'PHP'), ('frontend', 'php')),
 )
 
-for number, (repository, title, category, summary, purpose, features, technologies, skills) in enumerate(GITHUB_ADDITIONS, len(PROJECTS) + 1):
-    url = f'{PERSON["github"]}/{repository}'
-    if repository == 'card-work':
-        url += '/blob/main/index.html'
+for number, (title, category, summary, purpose, features, technologies, skills) in enumerate(GITHUB_ADDITIONS, len(PROJECTS) + 1):
     PROJECTS.append(dict(
         n=number, title=title, category=category, summary=summary,
         purpose=purpose, role=[summary], features=features.split(', '), focus=features + '.',
         tech=[(technology, 'Used in the repository') for technology in technologies],
-        skills=list(skills), repo=url,
-        note='Public fork of CreativeDream’s jQuery Filer.' if repository == 'jQuery-filer_addons' else 'Public GitHub repository.',
+        skills=list(skills),
+        note='Practice fork used for reference.' if number == 28 else 'Practice project.',
     ))
 
 FEATURED = (4, 1, 5)
@@ -383,8 +368,8 @@ SKILLS = {
             'Six WordPress websites and pages in this portfolio, covering healthcare, consultancy, corporate, specialist services, and bookings.',
             'Elementor page layouts with consistent sections across pages, styled with custom CSS.',
             'PHP and JavaScript customization for a booking flow: event categories, time slots, availability checks, and admin approval.',
-            'Appointment and contact paths (Zahida Medical Complex) and consultation calls to action (Study Visa).',
-            'Bilingual English and Arabic content with expandable biographies (Oman Society of Engineers).',
+            'Appointment and contact paths (Healthcare Services & Appointments) and consultation calls to action (Study Visa).',
+            'Bilingual English and Arabic content with expandable biographies (Bilingual Professional Directory).',
         ],
         capabilities=[
             'Responsive business websites and landing pages.',
@@ -488,7 +473,7 @@ SKILLS = {
             'Reading and saving records in a MySQL database.',
         ],
         demonstrated=[
-            'PHP customization of WordPress for a hall booking flow (Hall Booking Management System).',
+            'PHP customization of WordPress for a hall booking flow (Palace Event Booking).',
             'A PHP page with a Bootstrap form for adding user records (CRUD Interface Demo on GitHub).',
         ],
         capabilities=[

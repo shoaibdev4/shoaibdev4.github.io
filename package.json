@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "python src/complete_site.py && tailwindcss -i ./src/input.css -o ./dist/assets/styles.css --minify",
+    "build": "python3 src/complete_site.py && tailwindcss -i ./src/input.css -o ./dist/assets/styles.css --minify",
     "dev": "tailwindcss -i ./src/input.css -o ./dist/assets/styles.css --watch",
     "preview": "python3 -m http.server 4173 --directory dist"
   },

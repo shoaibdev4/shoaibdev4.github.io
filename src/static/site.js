@@ -71,7 +71,10 @@
       const label = value === 'All' ? 'all categories' : value;
       count.textContent = `Showing ${visible} of ${cards.length} projects (${label})`;
       if (empty) empty.hidden = visible > 0;
-      if (push) history.pushState({ category: value }, '', categoryUrl(value));
+      const nextUrl = categoryUrl(value);
+      if (push && nextUrl !== location.pathname + location.search + location.hash) {
+        history.pushState({ category: value }, '', nextUrl);
+      }
     };
     buttons.forEach(button => button.addEventListener('click', () => apply(button.dataset.filter, true)));
     const valid = ['All', ...new Set(cards.map(card => card.dataset.category))];
@@ -92,20 +95,40 @@
     fields.disabled = false;
     const copyButton = form.querySelector('[data-copy-draft]');
     let draft = '';
+    const clearDraft = () => {
+      if (!draft) return;
+      draft = '';
+      if (copyButton) copyButton.hidden = true;
+      form.querySelector('[data-draft-copy-text]')?.remove();
+      status.textContent = '';
+    };
+    form.addEventListener('input', clearDraft);
+    form.addEventListener('change', clearDraft);
     const setError = (input, message) => {
-      let error = input.parentElement.querySelector('[data-inline-error]');
-      if (!error) {
-        error = document.createElement('p');
-        error.dataset.inlineError = '';
-        error.setAttribute('role', 'alert');
-        error.className = 'field-error';
-        input.parentElement.append(error);
+      const id = `${input.id || input.name}-error`;
+      let error = document.getElementById(id);
+      const descriptions = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(item => item && item !== id);
+      if (message) {
+        if (!error) {
+          error = document.createElement('p');
+          error.id = id;
+          error.dataset.inlineError = '';
+          error.className = 'field-error';
+          input.parentElement.append(error);
+        }
+        error.textContent = message;
+        descriptions.push(id);
+        input.setAttribute('aria-invalid', 'true');
+      } else {
+        error?.remove();
+        input.removeAttribute('aria-invalid');
       }
-      error.textContent = message;
-      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
+      else input.removeAttribute('aria-describedby');
     };
     form.addEventListener('submit', event => {
       event.preventDefault();
+      clearDraft();
       const data = new FormData(form);
       const name = String(data.get('name')).trim();
       const email = String(data.get('email')).trim();
@@ -127,10 +150,14 @@
       window.location.href = `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     });
     copyButton?.addEventListener('click', async () => {
+      const currentDraft = draft;
+      if (!currentDraft) return;
       try {
-        await navigator.clipboard.writeText(draft);
+        await navigator.clipboard.writeText(currentDraft);
+        if (currentDraft !== draft) return;
         status.textContent = 'Draft copied. Paste it into your email app.';
       } catch {
+        if (currentDraft !== draft) return;
         status.textContent = 'Could not access the clipboard. Select and copy the draft below.';
         let textarea = form.querySelector('[data-draft-copy-text]');
         if (!textarea) {
