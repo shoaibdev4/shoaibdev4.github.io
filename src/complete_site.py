@@ -19,19 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
 STATIC = Path(__file__).resolve().parent / 'static'
 SITE = 'https://shoaibdev4.github.io/'
-V = '20261208'  # cache-busting version for CSS, JS, icons, and favicon
+V = '20261208-qa2'  # cache-busting version for CSS, JS, icons, and favicon
 YEAR = date.today().year
 
 BY_N = {p['n']: p for p in PROJECTS}
 TOTAL = len(PROJECTS)
-
-IMAGES = {
-    'zahida-home': dict(srcset=((640, 'zahida-home-640.webp'), (1280, 'zahida-home-1280.webp')), w=1280, h=800),
-    'adwise-home': dict(srcset=((640, 'adwise-home-640.webp'), (1280, 'adwise-home-1280.webp')), w=1280, h=800),
-    'hall-home': dict(srcset=((640, 'hall-home-640.webp'), (1280, 'hall-home-1280.webp')), w=1280, h=800),
-    'apex-show-hide-1': dict(srcset=((1200, 'apex-show-hide-1.webp'),), w=1200, h=428, fit='contain'),
-    'apex-show-hide-2': dict(srcset=((1200, 'apex-show-hide-2.webp'),), w=1200, h=424, fit='contain'),
-}
 
 NAV = (('index', 'Home', '/'), ('about', 'About', '/about.html'), ('skills', 'Skills', '/skills.html'),
        ('experience', 'Experience', '/experience.html'), ('projects', 'Projects', '/projects.html'),
@@ -56,16 +48,6 @@ def btn(href, text, variant='primary', icon_name='arrow-right'):
 
 def skill_url(key):
     return f'/skill-{key}.html'
-
-
-def img(key, alt, sizes, eager=False, cls=''):
-    data = IMAGES[key]
-    srcset = ', '.join(f'/assets/img/{f} {w}w' for w, f in data['srcset'])
-    src = '/assets/img/' + data['srcset'][-1][1]
-    loading = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
-    klass = f' class="{cls}"' if cls else ''
-    return (f'<img{klass} src="{src}" srcset="{srcset}" sizes="{sizes}" width="{data["w"]}" height="{data["h"]}" '
-            f'alt="{e(alt)}" {loading}>')
 
 
 PORTRAIT_CSS = """
@@ -179,44 +161,13 @@ def cta_band(title='Have a project in mind?', text='Tell me what you want to bui
 
 
 # ---------------------------------------------------------------- project parts
-PROJECT_TEMPLATES = {
-    1: 'Oracle APEX Universal Theme with custom card, report, and form layouts',
-    2: 'Django templates for transaction forms and dashboard reports',
-    3: 'WordPress booking and availability layouts',
-    4: 'Elementor hospital pages for services, doctors, and appointments',
-    5: 'Elementor study visa and consultation page layouts',
-    6: 'Elementor corporate service and solution layouts',
-    7: 'Hello Elementor with custom Elementor service layouts',
-    12: 'Elementor professional profile card layout',
-    13: 'Oracle APEX page with button-controlled regions',
-    25: 'HTML email invitation and message templates',
-    26: 'Single-page HTML email template',
-    27: 'HTML email templates and Bootstrap form and table layouts',
-}
-
-
-def project_layout(p):
-    known = PROJECT_TEMPLATES.get(p['n'])
-    if known:
-        return known
-    return ' · '.join(p['features'][:2])
-
-
 def project_card(p, i=0, filterable=False):
     category = f' data-category="{e(p["category"])}"' if filterable else ''
-    media = ''
-    if p.get('shots'):
-        key, alt = p['shots'][0]
-        media = f'<div class="project-media">{img(key, alt, "(min-width: 60rem) 28rem, 88vw")}</div>'
-    label = 'Practice / fork' if p.get('repo') and p['n'] >= 16 else 'Project'
-    if p['n'] in (14, 15): label = 'Practice project'
     return (f'<article class="card project-card project-text-card"{category} data-reveal style="--i:{i % 6}">'
-            f'{media}<div class="card-body"><p class="card-kicker">{e(p["category"])}</p>'
-            f'<h3><a class="card-link" href="/project-{p["n"]}.html" aria-label="{e("View " + p["title"])}">{e(p["title"])}</a></h3>'
+            f'<div class="card-body"><h3><a class="card-link" href="/project-{p["n"]}.html">{e(p["title"])}</a></h3>'
             f'<p class="project-summary">{e(p["summary"])}</p>'
-            f'<dl class="project-layout"><dt>{label} scope</dt><dd>{e(project_layout(p))}</dd></dl>'
-            f'{tags([name for name, _ in p["tech"]])}'
-            f'<div class="card-actions"><a class="text-link" href="/project-{p["n"]}.html">View project{icon("arrow-right")}</a></div></div></article>')
+            f'<div class="project-layout"><p><strong>Technologies used</strong></p>'
+            f'{tags([name for name, _ in p["tech"]])}</div></div></article>')
 
 
 def project_grid(numbers, filterable=False):
@@ -300,6 +251,38 @@ AR_OM = {
     'Department': 'القسم', 'Accounting': 'المحاسبة', 'Research': 'الأبحاث', 'Sales': 'المبيعات',
     'Employee': 'الموظف', 'Job': 'الوظيفة', 'President': 'الرئيس', 'Manager': 'المدير',
     'Clerk': 'كاتب', 'Analyst': 'محلل', 'Salesman': 'مندوب مبيعات', 'Session State:': 'حالة الجلسة:',
+    'Enter your name.': 'أدخل اسمك.',
+    'Enter a valid email address.': 'أدخل عنوان بريد إلكتروني صالحًا.',
+    'Enter at least 10 characters.': 'أدخل 10 أحرف على الأقل.',
+    'Please correct the marked fields.': 'صحّح الحقول المحددة.',
+    'Draft copied. Paste it into your email app.': 'تم نسخ المسودة. ألصقها في تطبيق البريد.',
+    'Email draft': 'مسودة البريد الإلكتروني',
+    'Previous project': 'المشروع السابق', 'Next project': 'المشروع التالي',
+    'Back to archive': 'العودة إلى المشاريع',
+    'Browse projects': 'تصفح المشاريع', 'Error 404': 'خطأ 404',
+    'The page you’re looking for doesn’t exist or may have moved.': 'هذه الصفحة غير موجودة أو ربما نُقلت.',
+    'Breadcrumb': 'مسار التنقل', 'Project navigation': 'التنقل بين المشاريع',
+    'What I work on': 'مجالات عملي', 'How I approach projects': 'كيف أتعامل مع المشاريع',
+    'Background': 'الخلفية', 'Work I’m proud of': 'أعمال أفتخر بها',
+    'Have a project in mind?': 'عندك مشروع في بالك؟',
+    'Current role': 'الدور الحالي',
+    'Type of work': 'مجالات العمل', 'Projects by type': 'المشاريع حسب الفئة',
+    'Tools and related skills': 'الأدوات والمهارات المرتبطة',
+    'What I can build for you': 'ما يمكنني تنفيذه لك',
+    'What it’s used for': 'الاستخدامات',
+    'Contact Shoaib Ahmad': 'تواصل مع شعيب أحمد',
+    'Remote WordPress, frontend & Oracle APEX development': 'تطوير ووردبريس والواجهات وOracle APEX عن بُعد',
+    'Palace Event Booking': 'حجز قاعات المناسبات',
+    'Healthcare Services & Appointments': 'الخدمات الصحية والمواعيد',
+    'Study Visa': 'تأشيرة الدراسة',
+    'Enterprise Technology Services': 'خدمات التقنية للمؤسسات',
+    'Radiation Safety Services': 'خدمات السلامة الإشعاعية',
+    'Video Streaming Interface': 'واجهة بث الفيديو',
+    'Job Application Portal': 'بوابة التقديم للوظائف',
+    'Accounting Dashboard Interface': 'واجهة لوحة معلومات محاسبية',
+    'Interior Design Services': 'خدمات التصميم الداخلي',
+    'Bilingual Professional Directory': 'دليل مهني ثنائي اللغة',
+    'Technologies used': 'التقنيات المستخدمة',
     'Templates & layout': 'القوالب والتخطيط', 'Templates and technologies': 'القوالب والتقنيات',
     'WhatsApp': 'واتساب', 'Chat on WhatsApp': 'راسلني عبر واتساب',
     'Overview': 'نظرة عامة', 'The project': 'المشروع', 'Purpose': 'هدف المشروع',
@@ -353,17 +336,55 @@ AR_OM = {
         'لكل مهارة صفحة تعرض أمثلة عملية ومشاريع مرتبطة بها.',
 }
 
+# The tuple order matches the stable project inventory numbers.
+PROJECT_COPY_AR = (
+    ('واجهات ولوحات معلومات مخصصة في Oracle APEX', 'بطاقات ولوحات معلومات وتقارير تفاعلية ونماذج وشاشات بحث مخصصة لتطبيقات الأعمال باستخدام Oracle APEX.'),
+    ('متتبع مالي شخصي مع توقع النفقات', 'تطبيق Django لتتبع الدخل والنفقات، وعرض التقارير وتصدير البيانات وتوقع النفقات بالتعلم الآلي.'),
+    ('حجز قاعات المناسبات', 'موقع ووردبريس متجاوب لحجز المناسبات حسب الفئة والوقت المتاح، مع موافقة الإدارة.'),
+    ('الخدمات الصحية والمواعيد', 'موقع للرعاية الصحية يعرض الخدمات وملفات الأطباء وخيارات حجز المواعيد.'),
+    ('تأشيرة الدراسة', 'موقع استشاري يعرض خدمات التأشيرات ومعلومات الدول وآراء العملاء والأسئلة الشائعة، مع خيارات طلب الاستشارة.'),
+    ('خدمات التقنية للمؤسسات', 'موقع ووردبريس يعرض خدمات المؤسسات والحلول التقنية عبر أقسام واضحة للخدمات والقطاعات والعلامات التجارية.'),
+    ('خدمات السلامة الإشعاعية', 'موقع لخدمات السلامة الإشعاعية، يشمل تقييم المواد المشعة الطبيعية والتدريب والمعايرة والمنتجات وخدمات الشارات.'),
+    ('واجهة بث الفيديو', 'واجهة ترفيه متجاوبة لتصفح الأفلام والفيديوهات والمقاطع القصيرة والرسومات والموسيقى.'),
+    ('بوابة التقديم للوظائف', 'واجهة للتقديم على الوظائف تدعم ملفات المتقدمين ورفع المستندات والتنقل السهل.'),
+    ('واجهة لوحة معلومات محاسبية', 'لوحة مالية لتنظيم السجلات المحاسبية وعرض التقارير وتبسيط قراءة البيانات المالية.'),
+    ('خدمات التصميم الداخلي', 'موقع متجاوب يعرض خدمات التصميم الداخلي والأفكار وخيارات تطوير المساحات المنزلية.'),
+    ('دليل مهني ثنائي اللغة', 'صفحة Elementor ثنائية اللغة تسهّل تصفح الملفات المهنية.'),
+    ('إظهار وإخفاء مناطق Oracle APEX', 'مثال موثق في Oracle APEX لإظهار المناطق وإخفائها باستخدام الأزرار والإجراءات الديناميكية.'),
+    ('واجهة تجريبية لإدارة السجلات', 'مشروع تدريبي لإدارة سجلات المستخدمين عبر واجهة ويب بسيطة.'),
+    ('واجهة قائمة مطعم', 'واجهة قائمة مطعم تضم صفحات مستقلة للأطباق والعروض الخاصة.'),
+    ('ملف أعمال مطوّر', 'ملف أعمال يستضيفه GitHub Pages ويضم نظام تصميم موحدًا وتخطيطات متجاوبة وفلاتر للمشاريع وصفحات للمهارات.'),
+    ('نسخة سابقة من ملف الأعمال', 'نسخة سابقة من ملف أعمالي، تتضمن صفحات HTML وملفات صور محلية.'),
+    ('نموذج عروض خاصة لمطعم', 'نموذج لقائمة مطعم يتضمن قائمة للملف الشخصي وأدوات للعروض الخاصة وبطاقات للأطباق.'),
+    ('نموذج قائمة مطعم للجوال', 'مشروع تدريبي لقائمة مطعم على الجوال، مع صفحات منفصلة للقائمة والفلاتر وتجربة الأزرار.'),
+    ('نموذج بطاقات أطباق باستخدام Bootstrap', 'مشروع تدريبي صغير باستخدام Bootstrap، يتضمن بطاقات أطباق وقسمًا للعروض ومثالًا منفصلًا على الأزرار.'),
+    ('تجربة تصميم بطاقات الأطباق', 'تمرين لتطوير الواجهات يتضمن شريط تنقل وبطاقات أطباق وتنسيقات CSS مخصصة.'),
+    ('قائمة عناصر باستخدام JavaScript', 'تمرين JavaScript يتضمن قائمة عناصر وأدوات لإضافة عناصر ومثالًا منفصلًا لشريط التنقل.'),
+    ('تمرين على واجهة جدولة المواعيد', 'صفحة تدريبية باستخدام HTML وCSS لاختيار مواعيد فردية أو جماعية أو مشتركة.'),
+    ('تمرين تصميم ملف مطوّر', 'تمرين لتصميم ملف أعمال ثابت يضم نموذجًا لملف مطوّر وتنقلًا ورابط تواصل.'),
+    ('قوالب بريد إلكتروني باستخدام HTML', 'مجموعة تجارب لتصميم رسائل HTML، منها دعوة لندوة عبر الإنترنت وتصاميم لرسائل بسيطة.'),
+    ('تجربة تصميم رسالة بريد إلكتروني', 'تجربة من صفحة واحدة لتصميم رسالة HTML، بنص تجريبي وتخطيط مختصر.'),
+    ('تجارب البريد الإلكتروني والنماذج', 'مجموعة تدريبية تتضمن قوالب بريد HTML وتخطيطات نماذج وجداول باستخدام Bootstrap ومثالًا على jQuery.'),
+    ('إضافات رفع الملفات', 'مرجع تدريبي لإنشاء صور مصغرة وتنظيم عمليات رفع الملفات في قائمة انتظار.'),
+)
+for project, (title, summary) in zip(PROJECTS, PROJECT_COPY_AR, strict=True):
+    AR_OM[project['title']] = title
+    AR_OM[project['summary']] = summary
+
+
 PROJECT_CARD_CSS = """
 .contact-layout > *, .contact-card > span { min-width: 0; }
 .contact-card > span { overflow-wrap: anywhere; }
-.project-text-card { border-block-start: 3px solid var(--accent); }
+.project-text-card { border-block-start: 3px solid var(--selected); }
+#all-projects .project-text-card .card-body { padding: clamp(.85rem, 2.5vw, 1.35rem); }
 .project-text-card .project-summary { margin-block: .5rem 1rem; }
 .project-layout {
   margin-block: auto 0; padding: .7rem .85rem; border-radius: 9px;
   background: var(--accent-soft); color: var(--ink);
 }
-.project-layout dt { margin: 0; font-weight: 700; font-size: .85rem; }
-.project-layout dd { margin: .15rem 0 0; font-size: .93rem; }
+.project-stack > div { padding-block: .75rem; border-block-end: 1px solid var(--line); }
+.project-stack dt { font-weight: 700; }
+.project-stack dd { margin: .25rem 0 0; }
 """
 
 LANGUAGE_CSS = """
@@ -374,7 +395,7 @@ LANGUAGE_CSS = """
   border: 1px solid var(--line-strong); border-radius: 8px; font: 650 .85rem system-ui, sans-serif;
   cursor: pointer; white-space: nowrap;
 }
-.language-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
+.language-switch button:hover { background: var(--accent-soft); color: var(--accent-strong); border-color: var(--accent); }
 .language-switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 [dir="rtl"] .site-nav a.nav-cta { margin-inline: .35rem 0; margin-left: 0; }
 [dir="rtl"] .portrait-call-number, [dir="rtl"] .footer-contact a[href^="tel:"],
@@ -387,14 +408,14 @@ LANGUAGE_CSS = """
 }
 @media (max-width: 52rem) {
   .language-switch { margin: .5rem 0 0; }
-  [dir="rtl"] .js .site-nav a[aria-current],
-  .js[dir="rtl"] .site-nav a[aria-current] { box-shadow: inset -3px 0 0 var(--accent); }
 }
 """
 
 LANGUAGE_JS = r"""
 (() => {
   const controls = document.querySelector('.language-switch');
+  const switchButton = controls.querySelector('button');
+  const englishTitle = document.title;
   const dictionary = JSON.parse(document.querySelector('#ar-om-translations').textContent);
   const originals = new WeakMap();
   const rendered = new WeakMap();
@@ -435,6 +456,18 @@ LANGUAGE_JS = r"""
     const next = source.replace(key, () => language === 'ar-OM' ? arabic(english) : english);
     rendered.set(node, next);
     if (value !== next) node.nodeValue = next;
+    const parent = node.parentElement;
+    // Mark an English fallback only when this entire static text label is English.
+    if (parent?.matches('main h1, main h2, main h3, main p, main dt, main dd') &&
+        parent.childNodes.length === 1 && (!parent.hasAttribute('lang') || parent.hasAttribute('data-language-fallback'))) {
+      if (language === 'ar-OM' && next.trim() === english && /[a-z]{3}/i.test(next)) {
+        parent.lang = 'en';
+        parent.setAttribute('data-language-fallback', '');
+      } else if (parent.hasAttribute('data-language-fallback')) {
+        parent.removeAttribute('lang');
+        parent.removeAttribute('data-language-fallback');
+      }
+    }
   }
 
   function apply(next) {
@@ -442,8 +475,15 @@ LANGUAGE_JS = r"""
     const isArabic = language === 'ar-OM';
     document.documentElement.lang = language;
     document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
+    const section = document.querySelector('main h1')?.textContent.trim();
+    const sourceHeading = originals.get(document.querySelector('main h1')?.firstChild)?.trim() || section;
+    document.title = isArabic && sourceHeading
+      ? `${arabic(sourceHeading)} | ${dictionary['Shoaib Ahmad']}`
+      : englishTitle;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) updateText(walker.currentNode);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) updateText(node);
     for (const element of document.querySelectorAll('[aria-label], img[alt]')) {
       if (element.closest('.language-switch')) continue;
       const name = element.hasAttribute('aria-label') ? 'aria-label' : 'alt';
@@ -451,24 +491,24 @@ LANGUAGE_JS = r"""
       const source = attributes.get(element);
       element.setAttribute(name, isArabic ? arabic(source) : source);
     }
-    for (const button of controls.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.lang === language));
-    }
+    switchButton.lang = isArabic ? 'en' : 'ar-OM';
+    switchButton.dir = isArabic ? 'ltr' : 'rtl';
+    switchButton.textContent = isArabic ? 'English' : 'العربية (عُمان)';
   }
 
   let initial = 'en';
   try { initial = localStorage.getItem('portfolio-language') || 'en'; } catch {}
   apply(initial);
   controls.hidden = false;
-  controls.addEventListener('click', event => {
-    const button = event.target.closest('button[data-lang]');
-    if (!button) return;
-    apply(button.dataset.lang);
+  switchButton.addEventListener('click', () => {
+    apply(switchButton.lang);
     try { localStorage.setItem('portfolio-language', language); } catch {}
   });
 
   const dynamic = new MutationObserver(records => {
     for (const { target } of records) {
+      if (target.closest?.('[data-draft-form]') && !target.closest('[data-inline-error], [data-draft-status]') &&
+          !Array.from(target.children || []).some(child => child.matches('[data-inline-error]'))) continue;
       if (target.nodeType === Node.TEXT_NODE) updateText(target);
       else for (const node of target.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) updateText(node);
@@ -479,7 +519,7 @@ LANGUAGE_JS = r"""
       }
     }
   });
-  for (const element of document.querySelectorAll('.nav-toggle-label, [data-project-count], [data-draft-status], [data-lov-summary], [data-lov-rows]')) {
+  for (const element of document.querySelectorAll('.nav-toggle-label, [data-project-count], [data-draft-status], [data-draft-form], [data-lov-summary], [data-lov-rows]')) {
     dynamic.observe(element, { childList: true, characterData: true, subtree: true });
   }
 })();
@@ -493,7 +533,7 @@ def header(current):
         if key == current:
             state = ' aria-current="page"'
         elif current in ('project', 'skill') and key == ('projects' if current == 'project' else 'skills'):
-            state = ' aria-current="true"'
+            state = ' data-current-section'
         cls = ' class="nav-cta"' if key == 'contact' else ''
         links.append(f'<li><a href="{href}"{cls}{state}>{text}</a></li>')
     return ('<header class="site-header" data-header><div class="container header-inner">'
@@ -502,8 +542,7 @@ def header(current):
             + icon('menu') + '<span class="nav-toggle-label">Menu</span></button>'
             '<nav id="site-nav" class="site-nav" aria-label="Main"><ul>' + ''.join(links)
             + '<li><div class="language-switch" role="group" aria-label="Language / اللغة" hidden>'
-            '<button type="button" data-lang="en" lang="en" dir="ltr" aria-pressed="true">English</button>'
-            '<button type="button" data-lang="ar-OM" lang="ar-OM" dir="rtl" aria-pressed="false">العربية (عُمان)</button>'
+            '<button type="button" lang="ar-OM" dir="rtl">العربية (عُمان)</button>'
             '</div></li></ul></nav>'
             '</div></header>')
 
@@ -780,7 +819,7 @@ def lov_demo():
             '<label for="P10_DEPT_ID">Department <span class="small">(Page Item P10_DEPT_ID, LOV)</span></label>'
             '<select id="P10_DEPT_ID"><option value="10">Accounting</option><option value="20" selected>Research</option><option value="30">Sales</option></select>'
             '<p class="small">Session State: <code data-lov-state>P10_DEPT_ID = 20</code></p>'
-            '<pre tabindex="0"><code>-- LOV query (display value, return value)\nselect dname d, deptno r\n  from dept\n order by 1\n\n-- Employees report region\nselect ename, job\n  from emp\n where deptno = :P10_DEPT_ID</code></pre>'
+            '<pre tabindex="0" dir="ltr" lang="en"><code>-- LOV query (display value, return value)\nselect dname d, deptno r\n  from dept\n order by 1\n\n-- Employees report region\nselect ename, job\n  from emp\n where deptno = :P10_DEPT_ID</code></pre>'
             '<p class="small">In APEX, a Dynamic Action on <em>Change</em> of P10_DEPT_ID refreshes the report, with P10_DEPT_ID listed in “Page Items to Submit” so the new value reaches Session State.</p>'
             '</div><div><p class="demo-summary" data-lov-summary aria-live="polite">4 employees in Research</p>'
             '<div class="table-wrap"><table><caption class="sr-only">Employees in the selected department</caption>'
@@ -832,7 +871,7 @@ def skill_page(key):
                         'Selecting a department updates a Page Item, stores it in Session State, and filters the report.', sid='example')
     if s.get('code'):
         caption, code = s['code']
-        body += section(f'<figure class="code-figure" data-reveal><figcaption>{e(caption)}</figcaption><pre tabindex="0"><code>{e(code)}</code></pre></figure>',
+        body += section(f'<figure class="code-figure" data-reveal><figcaption>{e(caption)}</figcaption><pre tabindex="0" dir="ltr" lang="en"><code>{e(code)}</code></pre></figure>',
                         'Example', 'Code', sid='example')
     extra = f'<p class="note-text">{e(s["also"])}</p>' if s.get('also') else ''
     related_skills = ''.join(f'<li><a href="{skill_url(k)}">{e(SKILLS[k]["title"])}</a></li>' for k in s['related'])
@@ -871,9 +910,7 @@ def experience_page():
         f'<span class="stat-label">{icon(CATEGORY_ICON[c])}{e(c)}</span></a>' for i, c in enumerate(CATEGORIES))
     edu = (f'<article class="card role-card" data-reveal><span class="icon-tile icon-tile-lg">{icon("cap")}</span>'
            f'<div><h3>{e(PERSON["education"][0])}</h3><p class="role-meta">{e(PERSON["education"][1])}</p></div></article>')
-    owner_confirm = ('<p class="callout"><span><strong>Owner confirmation required:</strong> employer name and role dates, '
-                     'degree completion year/status, and whether the displayed 3+ year experience statement is current.</span></p>')
-    body = (hero + section(role + owner_confirm, 'Current role', 'Role', sid='role')
+    body = (hero + section(role, 'Current role', 'Role', sid='role')
             + section(f'<div class="card-grid card-grid-3">{areas}</div>', 'Type of work', 'Responsibilities',
                       'What I did, the tools I used, and where to see the results.', sid='work-types', tint=True)
             + section(f'<div class="stats">{counts}</div>', 'Projects by type', 'Portfolio',
@@ -904,30 +941,10 @@ def projects_page():
 
 def project_page(p):
     hero = page_hero(p['title'], p['summary'], [('Projects', '/projects.html'), (p['title'], '')], p['category'])
-    scope = 'Practice or reference project' if p['n'] >= 14 and (p.get('repo') or p['n'] == 14) else 'Project'
-    shots = ''
-    if p.get('shots'):
-        shot_cards = []
-        for key, alt in p['shots']:
-            shot_cards.append('<figure class="shot">' + img(key, alt, '(min-width: 60rem) 42rem, 92vw') +
-                              f'<figcaption>{e(alt)}' + (' ' + e(p.get('shot_source', '')) if p.get('shot_source') else '') + '</figcaption></figure>')
-        shots = '<div class="shots">' + ''.join(shot_cards) + '</div>'
-    links = ''
-    if p.get('live'):
-        links += f'<a class="btn btn-primary" href="{e(p["live"])}" target="_blank" rel="noopener">Visit live website{icon("arrow-up-right")}</a>'
-    if p.get('repo'):
-        links += f'<a class="btn btn-secondary" href="{e(p["repo"])}" target="_blank" rel="noopener">View source on GitHub{icon("github")}</a>'
-    overview = ('<div class="detail-layout"><article class="prose">'
-                f'<p class="detail-lead">{e(p["purpose"])}</p><h2>My verified role</h2>{check_list(p["role"])}'
-                '<h2>What I built</h2>' + check_list(p['features']) + '</article>'
-                '<aside class="card glance"><h2>At a glance</h2><dl>'
-                f'<div><dt>Project type</dt><dd>{e(p["category"])}</dd></div>'
-                f'<div><dt>Scope</dt><dd>{scope}</dd></div>'
-                f'<div><dt>Focus</dt><dd>{e(p["focus"])}</dd></div></dl>{tags([name for name, _ in p["tech"]])}'
-                f'<p class="small">{e(p.get("note", ""))}</p></aside></div>')
-    body = hero + section(overview + shots, 'Project overview', sid='details')
-    if links:
-        body += section(f'<div class="actions">{links}</div>', 'Evidence and links', sid='links', tint=True)
+    tech = '<dl class="project-stack">' + ''.join(
+        f'<div><dt>{e(name)}</dt><dd>{e(description)}</dd></div>' for name, description in p['tech']
+    ) + '</dl>'
+    body = hero + section(f'<div class="prose">{tech}</div>', 'Technologies used', sid='details')
     prev_n = p['n'] - 1 if p['n'] > 1 else TOTAL
     next_n = p['n'] + 1 if p['n'] < TOTAL else 1
     body += ('<nav class="container pager" aria-label="Project navigation">'
@@ -1005,7 +1022,12 @@ def write(name, text):
 def build():
     if DIST.exists():
         shutil.rmtree(DIST)
-    shutil.copytree(STATIC, DIST / 'assets')
+    def exclude_project_images(directory, names):
+        if Path(directory) == STATIC / 'img':
+            return set(names) - {'shoaib-ahmad-portrait-480.webp', 'shoaib-ahmad-portrait-720.webp'}
+        return ()
+
+    shutil.copytree(STATIC, DIST / 'assets', ignore=exclude_project_images)
     # Keep the previous social-preview image URL working for links shared before this redesign.
     shutil.copyfile(STATIC / 'img' / 'shoaib-ahmad-portrait-720.webp', DIST / 'assets' / 'shoaib-ahmad-portrait.webp')
     pages = {'index.html': home(), 'about.html': about_page(), 'skills.html': skills_page(),
