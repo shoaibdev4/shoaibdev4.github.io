@@ -231,7 +231,7 @@ def evidence_label(key):
     if s['evidence'] == 'experience':
         return 'Work experience'
     n = len(s['projects'])
-    return f'In {n} project{"s" if n != 1 else ""}'
+    return f'Used in {n} portfolio project{"s" if n != 1 else ""}'
 
 
 def skill_card(key, i=0):
@@ -239,10 +239,10 @@ def skill_card(key, i=0):
     badge_cls = 'badge badge-muted' if s['evidence'] == 'cv' else 'badge'
     return (f'<article class="card skill-card" data-reveal style="--i:{i % 6}">'
             f'<span class="icon-tile">{icon(s["icon"])}</span>'
-            f'<h3><a class="card-link" href="{skill_url(key)}">{e(s["title"])}</a></h3>'
+            f'<h3><a class="card-link" href="{skill_url(key)}" aria-label="{e("View " + s["title"] + " skill details")}">{e(s["title"])}</a></h3>'
             f'<p>{e(s["card"])}</p>'
             f'<div class="card-actions"><span class="{badge_cls}">{e(evidence_label(key))}</span>'
-            f'<span class="card-cta" aria-hidden="true">Explore{icon("arrow-right")}</span></div></article>')
+            f'<span class="card-cta" aria-hidden="true">View details{icon("arrow-right")}</span></div></article>')
 
 
 # ---------------------------------------------------------------- chrome
@@ -327,6 +327,8 @@ AR_OM = {
     'Frontend, WordPress & Oracle APEX developer': 'مطوّر واجهات أمامية وووردبريس وOracle APEX',
     'I build responsive WordPress websites, Oracle APEX business applications, and custom frontend interfaces that help visitors and staff find what they need quickly.':
         'أطوّر مواقع ووردبريس متجاوبة، وتطبيقات أعمال باستخدام Oracle APEX، وواجهات مخصّصة تساعد الزوار والموظفين في الوصول إلى ما يحتاجونه بسرعة.',
+    'I build responsive WordPress websites and Oracle APEX applications, with clear frontend interfaces.':
+        'أبني مواقع ووردبريس متجاوبة وتطبيقات Oracle APEX بواجهات أمامية واضحة.',
     'I’m Shoaib Ahmad, a frontend and WordPress developer in Lahore, Pakistan, with 3+ years of experience building responsive websites, dashboards, and web application interfaces.':
         'أنا شعيب أحمد، مطوّر واجهات أمامية وووردبريس من لاهور، باكستان. لدي أكثر من ثلاث سنوات من الخبرة في بناء مواقع متجاوبة ولوحات معلومات وواجهات لتطبيقات الويب.',
     'The tools I use to build business websites, database-driven applications, and responsive interfaces. Each skill page explains what the technology is for and shows related work.':
@@ -590,11 +592,10 @@ def home():
              f'<li>{icon("briefcase")}{e(PERSON["experience"])} experience</li>'
              f'<li>{icon("folder")}{TOTAL} projects</li></ul>')
     hero = ('<section class="hero"><div class="container hero-grid">'
-            '<div class="hero-text"><p class="eyebrow">Frontend · WordPress · Oracle APEX</p>'
+            '<div class="hero-text">'
             '<h1>Shoaib Ahmad</h1>'
             f'<p class="hero-role">{e(PERSON["role"])}</p>'
-            '<p class="lead">I build responsive WordPress websites, Oracle APEX business applications, and custom '
-            'frontend interfaces that help visitors and staff find what they need quickly.</p>'
+            '<p class="lead">I build responsive WordPress websites and Oracle APEX applications, with clear frontend interfaces.</p>'
             f'<div class="actions">{btn("/projects.html", "View projects")}{btn("/contact.html", "Contact me", "secondary", "mail")}</div>'
             f'{facts}</div>'
             f'<div class="hero-media">{portrait(True)}</div></div></section>')
@@ -612,9 +613,9 @@ def home():
                      tint=True, link=('All skills', '/skills.html'))
     about = section(
         '<div class="split">'
-        '<div class="prose" data-reveal><p>I’m a frontend and WordPress developer in Lahore, Pakistan, with more than three years of experience. '
-        'My work covers business websites, reusable UI components, dashboards, and Oracle APEX application screens.</p>'
-        '<p>I care about clean code, clear navigation, and layouts that work on every screen size, including bilingual English and Arabic content.</p>'
+        '<div class="prose" data-reveal><p>I’m a frontend and WordPress developer in Lahore, Pakistan, with more than three years of experience '
+        'building business websites, reusable UI, dashboards, and Oracle APEX application screens.</p>'
+        '<p>I contribute the complete implementation: clear information structure, responsive layouts, accessible controls, and bilingual English and Arabic where needed.</p>'
         f'<div class="actions">{btn("/about.html", "More about me", "secondary")}{btn("/experience.html", "View experience", "ghost")}</div></div>'
         '<dl class="facts card" data-reveal>'
         f'<div><dt>{icon("pin")}Location</dt><dd>{e(PERSON["location"])}</dd></div>'
@@ -658,7 +659,7 @@ REMOTE_MARKETS = (
 
 def remote_services_page():
     lead = ('I’m based in Lahore, Pakistan, and available for remote website and application work with teams in the UK, US, UAE, Oman, Saudi Arabia, and Bahrain.')
-    hero = page_hero('Remote WordPress & Oracle APEX development', lead,
+    hero = page_hero('Remote WordPress, frontend & Oracle APEX development', lead,
                      [('Remote services', '')],
                      actions=btn('/contact.html', 'Contact me') + btn('/projects.html', 'View projects', 'secondary'))
     services = (
@@ -668,7 +669,7 @@ def remote_services_page():
     )
     service_cards = ''.join(
         f'<article class="card topic-card" data-reveal><h3>{e(title)}</h3><p>{e(summary)}</p>'
-        f'<a class="text-link" href="{skill_url(skill)}">Explore skill{icon("arrow-right")}</a></article>'
+        f'<a class="text-link" href="{skill_url(skill)}">{e("Explore " + title)}{icon("arrow-right")}</a></article>'
         for skill, title, summary in services
     )
     market_cards = ''.join(
@@ -723,12 +724,12 @@ def about_page():
         areas += (f'<article class="card area-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(s["icon"])}</span>'
                   f'<h3>{e(s["page"])}</h3><p>{e(text)}</p>'
                   f'<p class="small">Example: {e(BY_N[n]["title"])}</p>'
-                  f'<a class="text-link" href="{skill_url(key)}">About my {e(s["title"])} work{icon("arrow-right")}</a></article>')
+                  f'<a class="text-link" href="/project-{n}.html">View project example{icon("arrow-right")}</a></article>')
     principles = [
-        ('code', 'Clean, readable code', 'Code that is easy to maintain and hand over.'),
-        ('grid', 'Reusable components', 'Sections and components that keep pages consistent.'),
-        ('layout', 'Clear navigation', 'Visitors should always know where they are and what to do next.'),
-        ('check-circle', 'Responsive by default', 'Layouts are checked on phones, tablets, and desktops before launch.'),
+        ('code', 'Clean, readable code', 'Shared page sections keep WordPress and this portfolio easier to maintain.'),
+        ('grid', 'Reusable components', 'Cards and navigation patterns stay consistent across project and skill pages.'),
+        ('layout', 'Clear navigation', 'The archive, breadcrumbs, and category links keep the next step obvious.'),
+        ('check-circle', 'Responsive by default', 'Narrow layouts use wrapping controls and internal overflow instead of page-wide scrolling.'),
     ]
     approach = '<div class="card-grid card-grid-4">' + ''.join(
         f'<article class="card mini-card" data-reveal style="--i:{i}"><span class="icon-tile">{icon(ic)}</span><h3>{e(t)}</h3><p>{e(d)}</p></article>'
@@ -742,7 +743,10 @@ def about_page():
                            'Three areas, one goal: interfaces people can use without thinking twice.')
             + section(approach, 'How I approach projects', 'Approach', tint=True)
             + section(details, 'Background', 'Details')
-            + section(project_grid(FEATURED), 'Work I’m proud of', 'Projects', link=('All projects', '/projects.html'), tint=True)
+            + section('<ul class="selected-work-list">' + ''.join(
+                f'<li><a href="/project-{n}.html"><span><strong>{e(BY_N[n]["title"])}</strong>'
+                f'<small>{e(BY_N[n]["category"])}</small></span>{icon("arrow-right")}</a></li>' for n in FEATURED
+            ) + '</ul>', 'Work I’m proud of', 'Projects', link=('All projects', '/projects.html'), tint=True)
             + cta_band())
     return document('about.html', 'About Shoaib Ahmad | Frontend & WordPress Developer',
                     'Shoaib Ahmad is a frontend, WordPress, and Oracle APEX developer in Lahore, Pakistan. '
@@ -753,7 +757,7 @@ def skills_page():
     hero = page_hero('Skills', 'The tools I use to build business websites, database-driven applications, and responsive interfaces. '
                      'Each skill page explains what the technology is for and shows related work.', [('Skills', '')], 'Skills',
                      extra='<ul class="evidence-key" aria-label="Evidence labels">'
-                           '<li><span class="badge">In N projects</span> Used in work shown on this site</li>'
+                           '<li><span class="badge">Used in portfolio projects</span> Verified in work shown on this site</li>'
                            '<li><span class="badge badge-muted">Listed on CV</span> On my CV; no public project yet</li></ul>')
     groups = ''
     for gi, (name, desc, keys) in enumerate(SKILL_GROUPS):
@@ -789,8 +793,13 @@ def skill_page(key):
     s = SKILLS[key]
     projects = s['projects']
     actions = ''
-    if projects:
-        actions += btn('#related-projects', 'See related work', 'primary', 'arrow-right')
+    if projects and key != 'python':
+        related_label = 'See related PHP work' if key == 'laravel' else (
+            'See related dashboard work' if key == 'powerbi' else (
+                'See related finance tracker' if key == 'python' else 'See related work'
+            )
+        )
+        actions += btn('#related-projects', related_label, 'primary', 'arrow-right')
     actions += btn('/contact.html', 'Discuss a project', 'secondary', 'mail')
     honesty = f'<p class="callout">{icon("check-circle")}<span>{e(s["honesty"])}</span></p>' if s.get('honesty') else ''
     n_proj = len(projects)
@@ -810,6 +819,8 @@ def skill_page(key):
                 f'<article class="card" data-reveal style="--i:2"><h3>What I can build for you</h3>'
                 f'<p class="small">Services I offer, separate from the evidence above.</p>{check_list(s["capabilities"])}</article></div>')
     body = hero + section(overview, f'{s["title"]} at a glance', 'Overview', sid='overview')
+    if key == 'python' and projects:
+        body += section(project_grid(projects), 'Related project', 'Evidence', sid='related-projects', tint=True)
     if s.get('topics'):
         cards = ''.join(f'<article class="card topic-card" data-reveal style="--i:{i % 6}"><h3>{e(t)}</h3><p>{e(d)}</p></article>'
                         for i, (t, d) in enumerate(s['topics']))
@@ -929,7 +940,7 @@ def project_page(p):
 
 def contact_page():
     hero = page_hero('Contact me', 'Tell me about your website, WordPress, or Oracle APEX project, or contact me directly by email or phone.',
-                     [('Contact', '')], 'Contact', actions=btn('/remote-services.html', 'View remote services', 'secondary'))
+                     [('Contact', '')], 'Contact')
     topics = ['Website or WordPress', 'Oracle APEX application', 'Frontend or UI work', 'Job opportunity', 'Something else']
     form = (f'<form class="card form" data-draft-form data-address="{PERSON["email"]}" method="post" aria-labelledby="form-title" novalidate>'
             '<h2 id="form-title">Send a message</h2>'

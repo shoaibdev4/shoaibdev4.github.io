@@ -359,6 +359,11 @@ main:focus { outline: none; }
 .feature-chips .icon { color: var(--accent); }
 .plain-links { display: grid; gap: .3rem; margin: 0 0 var(--s-3); padding: 0; list-style: none; font-size: .95rem; }
 .plain-links a { font-weight: 600; }
+.selected-work-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.selected-work-list a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); text-decoration: none; }
+.selected-work-list a:hover { border-color: var(--accent); background: var(--accent-soft); }
+.selected-work-list strong, .selected-work-list small { display: block; }
+.selected-work-list small { margin-top: .2rem; color: var(--muted); }
 
 /* Split layouts */
 .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 1rem + 3vw, 3.5rem); align-items: start; }

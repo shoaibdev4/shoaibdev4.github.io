@@ -606,7 +606,7 @@ SKILLS = {
         code=('Illustrative responsive card grid',
               '<div class="grid grid-cols-1 gap-6 md:grid-cols-3">\n  <article class="rounded-xl border border-slate-200 p-6">\n    <h3 class="text-lg font-semibold">WordPress websites</h3>\n    <p class="mt-2 text-slate-600">Business sites that staff can update.</p>\n  </article>\n</div>'),
         tools=['Tailwind CSS', 'Tailwind CLI', 'CSS3', 'HTML5'],
-        projects=[16], related=['frontend', 'bootstrap'], evidence='experience',
+        projects=[16], related=['frontend', 'bootstrap'], evidence='projects',
     ),
     'bootstrap': dict(
         title='Bootstrap', page='Bootstrap', icon='grid', group='Frontend',

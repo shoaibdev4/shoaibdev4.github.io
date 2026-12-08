@@ -43,3 +43,11 @@
 - Confirm degree completion year/status.
 - Confirm whether the public “3+ years” experience statement is current.
 - Professional Alliance Website remains under its current name until a replacement is supplied.
+
+## Attached audit response
+
+- Shared template type scales, neutral surfaces, active navigation, project-card hierarchy, and 44px touch targets were addressed in source.
+- Project card navigation and project detail templates now cover all 28 routes through the shared generator.
+- Category links persist in `?category=` and support reload and browser history.
+- Study Visa naming, Zahida scope copy, owner confirmation notices, Tailwind evidence, Laravel labels, Python evidence placement, Contact draft validation, copy fallback, and Remote service link labels were addressed.
+- Remaining audit items requiring owner evidence or external browser tooling are noted above rather than fabricated.
